@@ -2,7 +2,7 @@
 
 Ce document regroupe ce qui est établi, pour reprendre dans une nouvelle discussion sans refaire les mêmes commandes. Faits, déclarations de l'utilisateur et hypothèses sont distingués.
 
-Mise à jour : 28 nov 2026 01:40:00 (intégration du document antérieur `instabilite_system.md` : sections « Acquis du document antérieur » et « Croisement avec le document antérieur »). Version précédente : 27 nov 2026 23:59, après lecture du journal Windows et du rapport batterie.
+Mise à jour : 28 nov 2026 03:37:00
 
 ## Consignes générales
 
@@ -47,7 +47,14 @@ Sauvegardes dans `~/stab/` : `grub.orig`, `cmdline.orig`, `etat-origine.txt`, `f
 - Règles udev `/lib/udev/rules.d/71-nvidia.rules` : ligne 28, sur `ACTION=="bind"` d'un périphérique NVIDIA de classe VGA/3D (0x03xxxx), écrit `power/control=auto` ; lignes 31 à 37, mêmes écritures sur `add` pour l'audio, l'USB xHCI et l'UCSI NVIDIA. Journal du boot du 27 nov : aucun bind de pilote `nouveau`/`nvidia` vu sur `01:00.0` (sortie limitée à `tail -20` ; `readlink` et `lsmod` non collés). Ce qui a remis `auto` reste **inconnu** ; piste abandonnée. Contexte (doc antérieur) : `nvidia-driver-595-open` a été installé en octobre, puis `prime-select` est passé de `on-demand` à `intel` (date non consignée). Ces règles viennent probablement de ce paquet (non vérifié : `dpkg -S /lib/udev/rules.d/71-nvidia.rules`).
 - Services : `tlp` et `nvidia-powerd` inactifs, `power-profiles-daemon` actif (probablement sans effet sur le contrôle PCI du GPU, non vérifié).
 - Le 27 nov à 22:28 : `power/control` = `auto`, `runtime_status` = `suspended` (GPU en suspension runtime) : bloc F **non actif** à ce moment.
-
+- 28 nov : `dpkg -S /lib/udev/rules.d/71-nvidia.rules` → `nvidia-kernel-common-595` (paquet de la pile NVIDIA 595, règle standard Ubuntu, pas une configuration locale). Cause du retour de `power/control` à `auto` toujours inconnue (piste abandonnée).
+- 28 nov : `sudo journalctl -k --no-pager | grep 'usb 3-2'` → vide : aucune occurrence dans le journal noyau conservé. Plage du journal à préciser (écart 12/10 / 23/10 non résolu) : l'événement du 23/10 peut être antérieur au journal ou absent. Aucune récurrence observée.
+- 28 nov : `journalctl --list-boots | head -3` : premier boot conservé = -25, 23/10 21:38:36 → 21:41:43 (heure du journal, CEST) ; 26 boots au total jusqu'au 28/11. Le gel du 23/10 à 21:11 (heure du journal) est antérieur : l'absence de `usb 3-2` ne dit rien. « Journal persistant depuis le 23/10 » confirmé ; « depuis le 12/10 08:30 » (doc antérieur) non confirmé, cause de l'écart inconnue (purge ou rotation possible).
+- 28 nov : boot -23 (29/10) : fin 10:17:56 antérieure au début 11:14:14, nouveau saut d'horloge (cause non vérifiée).
+- Écart « plage du journal » : résolu pour le début (23/10 21:38).
+- 28 nov : `fwupdmgr get-updates` → aucune mise à jour disponible. `System Firmware` sans mise à jour ; `UEFI CA` et `UEFI dbx` à jour ; `db`, `KEK CA`, `Option ROM UEFI CA`, `SBAT`, `Windows UEFI CA` sans mise à jour. NVMe et Wi-Fi/Bluetooth absents de la liste. Les « 2 mises à jour publiées » du doc antérieur ne sont plus listées (cause inconnue). Rien installé.
+- 28 nov : `dpkg -l 'linux-image-6.8*' | grep ^ii` → 6.8.0-138 et 6.8.0-149 seulement. Le 6.8.0-136 (filet du doc antérieur) n'est plus installé. Le 138 est le seul noyau de repli, et la référence des runs 1 et 2. Risque (hypothèse non vérifiée) : purge automatique des anciens noyaux par apt/unattended-upgrades ; ne pas lancer `apt autoremove` sans simulation préalable.
+- 28 nov : `apt-get -s autoremove | grep -i linux-image` → vide : aucun noyau supprimé par autoremove dans l'état actuel (138 et 149 conservés). À relancer si un noyau plus récent s'installe. Cause de la disparition des noyaux 136, 124 et 106 inconnue (hypothèse non vérifiée : suppression automatique des noyaux inutilisés par unattended-upgrades).
 ## Lire `last` et le journal : règles
 
 - `last` : « crash » = pas d'arrêt propre enregistré (gel, reset forcé, coupure, panique). La durée affichée court jusqu'au démarrage suivant et inclut le temps gelé : **borne haute**.
@@ -102,6 +109,21 @@ Interprétation (hypothèses) :
 - Adaptateur : fourni avec la machine (déclaratif), étiquette 240 W, 20 V, 12 A, câble et boîtier sans anomalie visible. **Jamais testé électriquement ni remplacé** : non suspect visuellement, non testé.
 - Conséquence : l'hypothèse « coupure sur batterie » n'est pas soutenue pour la majorité des gels. L'alimentation secteur (adaptateur, prise DC, circuits de charge, VRM) reste **non testée**.
 
+## SMART des NVMe (relevé du 28 nov, Linux)
+- Kingston NV1 : Critical Warning 0x00, 0 erreur d'intégrité, 0 entrée au journal d'erreurs, usure 2 %, Power Cycles 39 385, Unsafe Shutdowns 529, 14 790 h. Delta depuis le 23/10 : +48 cycles, +23 arrêts non propres, +537 h.
+- Samsung MZVLQ512HBLU : Critical Warning 0x00, 0 erreur d'intégrité, 0 entrée au journal d'erreurs, usure 8 %, Power Cycles 52 016, Unsafe Shutdowns 355, 8 384 h. Delta : +47 cycles, +15 arrêts non propres, +293 h. (Critical Warning et erreurs d'intégrité, non relevés le 23/10, sont désormais connus.)
+- Lecture : aucun défaut de disque visible. Les arrêts non propres sont compatibles avec les gels suivis de resets forcés, sans désigner de cause. Cause des compteurs Power Cycles élevés à vie non expliquée.
+
+## Horloge (relevé du 28 nov, Linux, 02:25 CET)
+- timedatectl : horloge système synchronisée, NTP actif, RTC = 01:25:54 = UTC, « RTC in local TZ: no » (RTC en UTC, réglage par défaut de Linux).
+- Déclaratif (non vérifié) : l'utilisateur a modifié « Linux » pour supprimer le décalage d'horloge Windows après un passage sous Linux. La modification n'est pas visible dans cette sortie (RTC resté en UTC) ; nature exacte inconnue (peut être revenue en arrière, ou côté Windows, ex. clé RealTimeIsUniversal, non relevée).
+- Effet sur les dates : inchangé, voir « Horloge » du doc antérieur. Le décalage de la RTC au démarrage n'a pas été mesuré après cette modification.
+
+## USB (relevé du 28 nov, lsusb -t)
+- Bus 03 (xHCI, 480M) : port 1 = périphérique audio + HID (12M) ; port 4 = Bluetooth (btusb, probablement MT7921, inférence). Aucun périphérique en port 2.
+- Bus 01 (xHCI, 480M) : 4 périphériques HID (ports 1, 2, 3). Bus 02 et 04 (10000M) : vides.
+- `usb 3-2` (erreur -110 du 23/10) : absent actuellement ; identité inconnue (numérotation des ports peut changer d'un boot à l'autre). Aucun lien avec les gels démontré.
+
 ## Acquis du document antérieur (`instabilite_system.md`, mis à jour le 21/10, séance du 23/10)
 
 Faits repris du premier document, non revérifiés depuis. Heures Windows en heure locale ; heures des journaux Linux d'octobre à corriger (RTC, voir plus bas).
@@ -122,6 +144,8 @@ Faits repris du premier document, non revérifiés depuis. Heures Windows en heu
 - Profil `SCHEME_BALANCED`. `IDLEDISABLE` (`5d76a2ca-e8c0-402f-a133-2158492d58ad`) : secteur (AC) passé de 0 à 1, batterie (DC) inchangée à 0, vérifié par `powercfg /qh`. Aucune autre modification.
 - Protocole prévu : 2 à 3 jours sur secteur, sans autre changement. **Aucun résultat consigné ; état actuel non vérifié** (le réglage a pu être annulé ou le profil actif changer).
 - Événements Windows postérieurs : 06/11 à 04:13 et 13/11 à 20:02, probablement sur secteur d'après le rapport batterie (granularité hebdomadaire).
+
+Arrêt du test `IDLEDISABLE` (seulement sur décision explicite) : `powercfg /setacvalueindex SCHEME_CURRENT SUB_PROCESSOR 5d76a2ca-e8c0-402f-a133-2158492d58ad 0` puis `powercfg /setactive SCHEME_CURRENT` (valeurs d'origine : AC = 0, DC = 0).
 
 ### Linux, octobre
 
@@ -173,6 +197,17 @@ Changements appliqués en même temps (essai groupé, volontairement non isolé 
 
 Critère : 3 h sans gel, à répéter une fois avant de conclure. Choisi car nettement supérieur au maximum récent observé (71 min). **Limite reconnue** : ce critère ne sépare pas l'effet des paramètres d'une « bonne période » (cf. rémission mai-septembre sans réglage).
 
+### Retour arrière
+
+```bash
+sudo cp ~/stab/grub.orig /etc/default/grub
+sudo cp ~/stab/fstab.orig /etc/fstab
+sudo update-grub
+sudo reboot
+```
+
+Si le système ne démarre plus : au démarrage, maintenir Échap (UEFI) pour afficher GRUB, sélectionner Ubuntu, touche `e`, retirer les paramètres ajoutés sur la ligne `linux`, démarrer avec `Ctrl+X`. Modification valable pour ce démarrage seulement.
+
 ## Essai 1, run 1 (26 nov) : critère atteint (bloc F non revérifié)
 
 - Début 11:09:12 pour le boot (journal), bloc F appliqué vers 11:14:18 (`power/control` jamais relu ensuite). Tenue : **11 h 45 sans gel** (journal : dernière entrée 22:55:04). Fin de session : **arrêt volontaire** (déclaratif), donc durée = borne basse (observation censurée).
@@ -192,25 +227,10 @@ Critère : 3 h sans gel, à répéter une fois avant de conclure. Choisi car net
 - **Déclaratif** : l'utilisateur retrouve un usage de Linux qu'il n'avait pas connu depuis mai. Indice, non preuve.
 - Limite : sans contrôle (retour à la base seule), on ne sépare pas l'effet des paramètres d'une période favorable.
 
-## Suite prévue
-
-1. **Maintenant : passage sous Windows.** Lecture des événements : `Get-WinEvent -FilterHashtable @{LogName='System'; Id=41,6008} | Select TimeCreated, Id, @{n='Bugcheck';e={$_.Properties[0].Value}}` (lecture de `Bugcheck` pour l'Id 41 à confirmer sur le résultat). Les dates comptent plus que le code : croiser avec les « crash » Linux (surtout autour du 30 sept. et mai-septembre). Si Windows gèle aussi sans lien avec Linux, les réglages Linux ne sont pas la cause : orienter vers matériel, alimentation, batterie. Les événements Windows ne datent que les gels survenus sous Windows.
-   **Fait** (27 nov au soir) : résultats dans la section « Événements Windows ». Même signature sous Windows, réglages Linux non cause racine, pas de corrélation de dates établie avec les gels Linux.
-2. **Retour sous Linux** : vérifier `uptime -s`, `/proc/cmdline`, `scaling_driver`. Ne pas réappliquer le bloc F. Utiliser la machine avec la configuration A à E sans la modifier. Si gel : noter l'heure et la durée, redémarrer, lire les logs du boot précédent (commandes ci-dessous) **avant** toute modification.
-3. Optionnel, test de contrôle : retour à la base seule pendant plusieurs jours pour voir si les gels reviennent. C'est ce test qui sépare paramètres et bonne période. Non nécessaire si l'objectif est seulement de travailler.
-4. Optionnel, réduire la chaleur : retirer **un** paramètre à la fois (`idle=poll` en premier ; `max_cstate=1` est déjà l'alternative), quelques jours par étape, même critère de charge. Un gel ramène aux logs avant toute autre modification.
-5. Bisection complète (blocs A à E, NTFS compris) seulement si le contrôle ou un retrait fait revenir les gels.
-6. Optionnel : noyau 6.8.0-149 avec la **base seule** (une variable à la fois). Un gel exclurait une régression propre à -136/-138 sans trancher entre matériel et paramètres. Un résultat stable serait ambigu. Retrouver -124 non recommandé.
-7. Optionnel : un essai sans `max_cstate=1` pour valider l'impression d'amélioration.
-8. **Prochaine étape, au retour sous Linux** : état SMART des deux NVMe (commandes ci-dessous, lecture seule). Informatifs : `Critical Warning`, `Media and Data Integrity Errors`, `Error Information Log Entries`, `Percentage Used`. `Unsafe Shutdowns` s'incrémente à chaque coupure non propre, quelle qu'en soit l'origine : il ne dit rien sur la cause. Comparer au relevé du 23/10 (doc antérieur : Kingston 506, Samsung 340) : le delta compte les coupures non propres depuis cette date, tous OS confondus. Identifier les disques par modèle, pas par `nvmeN`.
-9. Optionnel : test avec un autre adaptateur de puissance au moins équivalente, si disponible, plusieurs jours, une seule variable à la fois. C'est le seul test qui tranche l'alimentation secteur ; sinon, piste laissée ouverte.
-10. Si un gel survient sous Windows : relire `PowerBtn` et WHEA pour l'événement concerné (commandes ci-dessous).
-11. Windows, lecture seule : état de `IDLEDISABLE` (profil actif et valeurs AC/DC) ; relire les Id 41 par noms de champs (`SleepInProgress`, `CsEntryScenarioInstanceId`). Sert à interpréter les gels du 06/11 et 13/11. Ne rien modifier (commandes ci-dessous).
-12. Windows : copier les 5 minidumps de `C:\Windows\Minidump\` hors du dossier système (celui du 09/04 a disparu), lister `LiveKernelReports`, puis WinDbg (`!analyze -v`), en priorité sur les deux `HYPERVISOR_ERROR` (19/10 et 21/10).
-13. À confirmer, indépendamment de l'ordre : sauvegarde de `DocumentsSSD` sur l'iMac (le NTFS partagé contient les documents ; ~15 arrêts non propres Linux depuis le 12/10).
-14. Linux : `netconsole` vers l'iMac (Ethernet filaire) pour capter le dernier message du noyau avant un gel sans passer par le disque (journald perd les dernières secondes).
-15. Linux, lecture seule : origine du microcode, RTC en heure locale ou non, provenance de `71-nvidia.rules` (commandes ci-dessous). Ne décider d'une action qu'ensuite.
-16. Optionnel, lecture seule : identifier le périphérique `usb 3-2` (contrôleurs xHCI `06:00.3/.4`) ; `fwupdmgr get-updates` (rien installer sans accord préalable) ; vérifier que le démarrage rapide de Windows est désactivé ; Observateur d'événements Windows, sources `stornvme`, `disk`, `Ntfs` (ID 129, 153, 140, 55) autour des incidents.
+## Essai 1, run 3 (28 nov, en cours)
+- Boot 01:13:56 (heure locale), noyau 6.8.0-149 (BOOT_IMAGE), premier démarrage de ce noyau (aucun boot 149 dans wtmp au 27 nov ; non revérifié). Cmdline = base + A à E + vt.handoff=7 ; scaling_driver = acpi-cpufreq. Uptime ≥ 1 h 12 à 02:25 (timedatectl).
+- Écart de protocole : noyau changé (138 → 149) par rapport aux runs 1 et 2. Raison inconnue (hypothèse non vérifiée : GRUB démarre par défaut le noyau le plus récent). Bloc F non relevé.
+- Lecture : stable = ambigu ; gel = le noyau 149 devient un candidat, à comparer à A–E tenu ≥ 12 h sous 138 (épisodicité des gels à garder en tête).
 
 ## Hypothèses ouvertes (non établies)
 
@@ -227,112 +247,6 @@ Critère : 3 h sans gel, à répéter une fois avant de conclure. Choisi car net
 - 28 nov : anomalies d'horloge (`wtmp`, 06/11 Windows, rapport batterie du 28 sept. au 12 oct.), cause inconnue.
 - 28 nov (doc antérieur) : hypothèses issues du premier document (`IDLEDISABLE` et gels Windows du 06/11 et 13/11, `HYPERVISOR_ERROR`, microcode, bloc PCIe/PM `06:00.x`, gel du boot recovery) : voir « Croisement avec le document antérieur ».
 
-## Commandes utiles
-
-Logs du boot précédent après un gel :
-
-```bash
-journalctl --list-boots | tail -3
-sudo journalctl -b -1 -n 30 --no-pager
-sudo journalctl -b -1 -p warning --no-pager | tail -40
-sudo journalctl -b -1 -k --no-pager | grep -i -E 'mce|amdgpu|nvme|pcie|aer|xid'
-sudo journalctl -b -1 -k -g 'Kernel command line' --no-pager | tail -1
-```
-
-Vérifier l'essai en cours :
-
-```bash
-uptime -s
-cat /proc/cmdline
-cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_driver
-grep -H . /sys/class/nvme/nvme*/power/pm_qos_latency_tolerance_us
-cat /sys/bus/pci/devices/0000:01:00.0/power/control
-sensors
-```
-
-Historique (lecture seule) :
-
-```bash
-last -F | head -60
-last -F -f /var/log/wtmp.1 > ~/stab/last-wtmp1.txt
-grep crash ~/stab/last-wtmp1.txt | tail -30
-dpkg -l 'linux-image-6.8*' | grep ^ii
-```
-
-Windows (PowerShell) :
-
-```powershell
-Get-WinEvent -FilterHashtable @{LogName='System'; Id=41,6008} | Select TimeCreated, Id, @{n='Bugcheck';e={$_.Properties[0].Value}}
-Get-WinEvent -FilterHashtable @{LogName='System'; Id=41} | Select TimeCreated, @{n='Bugcheck';e={$_.Properties[0].Value}}, @{n='Sleep';e={$_.Properties[5].Value}}, @{n='PowerBtn';e={$_.Properties[6].Value}}
-Get-WinEvent -FilterHashtable @{LogName='System'; ProviderName='Microsoft-Windows-WHEA-Logger'} | Select TimeCreated, Id, LevelDisplayName, Message | Format-List
-powercfg /batteryreport /output "$env:USERPROFILE\batt.html"
-```
-
-Sur les lignes 6008, la colonne « Bugcheck » est en fait l'heure du dernier arrêt connu. Indices de propriétés de l'Id 41 : 0 (BugcheckCode) et 6 (PowerButtonTimestamp) cohérents avec la sortie du 27 nov ; l'indice 5 (SleepInProgress) n'est pas confirmé (valeur 0 partout). Pour WHEA, ne pas ajouter `-ErrorAction SilentlyContinue` (une erreur de fournisseur absent resterait visible).
-
-Windows, état de `IDLEDISABLE` et champs de l'Id 41 par nom (lecture seule) :
-
-```powershell
-powercfg /getactivescheme
-powercfg /qh SCHEME_CURRENT SUB_PROCESSOR 5d76a2ca-e8c0-402f-a133-2158492d58ad
-Get-WinEvent -FilterHashtable @{LogName='System'; Id=41} | ForEach-Object { $d=@{}; ([xml]$_.ToXml()).Event.EventData.Data | ForEach-Object { $d[$_.Name]=$_.'#text' }; [pscustomobject]@{Heure=$_.TimeCreated; Bugcheck=$d.BugcheckCode; Sleep=$d.SleepInProgress; Cs=$d.CsEntryScenarioInstanceId; Btn=$d.PowerButtonTimestamp} }
-```
-
-Windows, préserver les minidumps (PowerShell administrateur) :
-
-```powershell
-New-Item -ItemType Directory "$env:USERPROFILE\Documents\dumps" -Force
-Copy-Item C:\Windows\Minidump\*.dmp "$env:USERPROFILE\Documents\dumps"
-Get-ChildItem C:\Windows\LiveKernelReports -Recurse | Select FullName, Length, LastWriteTime
-```
-
-Linux, microcode, horloge, règles NVIDIA, USB (lecture seule) :
-
-```bash
-grep -m1 microcode /proc/cpuinfo
-sudo dmesg | grep -i microcode
-apt policy amd64-microcode
-timedatectl
-dpkg -S /lib/udev/rules.d/71-nvidia.rules
-lsusb -t
-```
-
-État SMART des NVMe (Linux, lecture seule ; paquet `smartmontools`) :
-
-```bash
-sudo smartctl -a /dev/nvme0n1 | grep -E 'Model|Critical Warning|Percentage Used|Media and Data|Error Information|Unsafe Shutdowns|Power On Hours|Power Cycles'
-sudo smartctl -a /dev/nvme1n1 | grep -E 'Model|Critical Warning|Percentage Used|Media and Data|Error Information|Unsafe Shutdowns|Power On Hours|Power Cycles'
-```
-
-## Retour arrière
-
-```bash
-sudo cp ~/stab/grub.orig /etc/default/grub
-sudo cp ~/stab/fstab.orig /etc/fstab
-sudo update-grub
-sudo reboot
-```
-
-Si le système ne démarre plus : au démarrage, maintenir Échap (UEFI) pour afficher GRUB, sélectionner Ubuntu, touche `e`, retirer les paramètres ajoutés sur la ligne `linux`, démarrer avec `Ctrl+X`. Modification valable pour ce démarrage seulement.
-
-Windows, arrêt du test `IDLEDISABLE` (seulement sur décision explicite) : `powercfg /setacvalueindex SCHEME_CURRENT SUB_PROCESSOR 5d76a2ca-e8c0-402f-a133-2158492d58ad 0` puis `powercfg /setactive SCHEME_CURRENT` (valeurs d'origine : AC = 0, DC = 0).
-
-## Informations encore manquantes
-
-- Heure de l'arrêt volontaire du run 2 (passage sous Windows) et nature des pauses (veille ou inactivité éveillée).
-- Dates et codes des événements Windows Id 41/6008.
-- Événement survenu vers le 10-11 avril 2026 (mise à jour firmware/BIOS, matériel, choc, déplacement, usage, environnement thermique). Piste : minidump Windows du 09/04 (supprimé).
-- Les boots courts « crash » récents sont-ils des gels ou des resets volontaires ? Seul le boot -5 (25 nov) a été examiné : fin sans message d'arrêt, non tranché.
-- Logs détaillés du gel 0b ; fin des boots -3 et -2 (message d'arrêt ou non).
-- Memtest : MemTest86 sur une nuit complète (20/10) = 0 erreur et diagnostic mémoire Windows = 0 erreur (doc antérieur) ; nombre de passes et lien avec « memtest86+ » non précisés.
-- État de l'adaptateur secteur (d'origine) et de la batterie.
-- Noyau 149 : jamais testé.
-- Cause du retour de `power/control` à `auto` (abandonnée) ; sorties de `readlink` du pilote de `01:00.0` et de `lsmod`.
-- Heure exacte de l'arrêt volontaire du run 1 (26 nov), si utile.
-- **Résolu le 28 nov** : dates et codes des événements Windows Id 41/6008 (voir section dédiée) ; état de la batterie (65 %, cycle count non renseigné) ; adaptateur (240 W conforme à l'étiquette, visuel normal, non testé).
-- Nouveau, ouvert : état SMART des deux NVMe (relevé partiel du 23/10 dans le doc antérieur, à refaire pour comparer) ; analyse WinDbg des 5 minidumps (131073 = `HYPERVISOR_ERROR`, corrigé le 28 nov) ; test avec un autre adaptateur ; cause des sauts d'horloge ; fonctionnement sur secteur ou batterie des événements Windows d'août-septembre (aucune donnée du 17 août au 21 sept.) ; heure de l'arrêt volontaire du run 2.
-- Nouveau, ouvert (doc antérieur) : état actuel de `IDLEDISABLE` et résultat du test ; sauvegarde de `DocumentsSSD` sur l'iMac faite ou non ; `netconsole` non mis en place ; 2 mises à jour `fwupd` publiées non identifiées ; démarrage rapide Windows désactivé ou non ; `LiveKernelReports` non analysés ; origine du microcode `0xa50000b` ; réglage RTC Windows/Linux ; SMART complet du Samsung ; périphérique `usb 3-2` (erreur -110) non identifié.
-
 ## Journal des essais
 
 | Essai | Paramètres (en plus de la base) | Début | Durée tenue | Résultat |
@@ -343,16 +257,43 @@ Windows, arrêt du test `IDLEDISABLE` (seulement sur décision explicite) : `pow
 | 0b | Aucun (NTFS monté) | 26 nov 10:34:42 | ≥ 33 min (journal) | Gel, écran noir, Caps Lock mort |
 | 1, run 1 | A à F, NTFS démonté | 26 nov 11:09:12 (bloc F vers 11:14:18, non revérifié) | 11 h 45 (dont ~3 h de pauses) | Stable, critère atteint ; arrêt volontaire (durée = borne basse) |
 | 1, run 2 | A à E (F constaté non actif à 22:28), NTFS démonté | 27 nov, boot 09:41:11 (répétition 11:17:15) | ≥ 12 h 48 depuis le boot, ≥ 11 h 12 depuis 11:17:15 (à 22:29) | Stable, critère atteint ; arrêt volontaire prévu (durée = borne basse) |
+| 1, run 3 | A à E, noyau 149 | 28 nov 01:13:56 | en cours |
+
+## Questions ouvertes
+
+- Boots courts « crash » récents : gels ou resets volontaires ? Seul le boot -5 (25 nov) a été examiné.
+- Runs 1 et 2 : heure de l'arrêt volontaire (run 1 : exacte si utile) ; nature des pauses (veille ou éveillé inactif).
+- Gel 0b : logs détaillés non relevés ; fin des boots -3 et -2 (message d'arrêt ou non).
+- `readlink` du pilote de `01:00.0` et `lsmod` non collés : réserve sur « NVIDIA hors de cause ».
+- Memtest : nombre de passes (MemTest86, diagnostic Windows) non précisé.
+- Sauts d'horloge : cause inconnue. Événements Windows d'août-septembre : secteur ou batterie inconnu (aucune donnée du 17/08 au 21/09).
+
+### Actions restantes
+
+3. Optionnel, test de contrôle : retour à la base seule pendant plusieurs jours (sépare paramètres et bonne période). Non nécessaire si l'objectif est seulement de travailler.
+4. Optionnel, réduire la chaleur : retirer **un** paramètre à la fois (`idle=poll` en premier), quelques jours par étape. Un gel ramène aux logs avant toute autre modification.
+5. Bisection complète (blocs A à E, NTFS compris) seulement si le contrôle ou un retrait fait revenir les gels.
+6. Optionnel : noyau 6.8.0-149 avec la **base seule**. Mise à jour 28 nov : le 149 est déjà démarré avec A à E (run 3, en cours) ; le 136 n'est plus installé. À faire après le run 3.
+7. Optionnel : un essai sans `max_cstate=1`.
+9. Optionnel : test avec un autre adaptateur de puissance au moins équivalente, plusieurs jours, une seule variable à la fois.
+10. Si un gel survient sous Windows : relire `PowerBtn` et WHEA.
+11. Windows, lecture seule : état de `IDLEDISABLE`, Id 41 par noms de champs.
+12. Windows : copier les 5 minidumps, lister `LiveKernelReports`, puis WinDbg (en priorité les deux `HYPERVISOR_ERROR`).
+16. Reste : Observateur d'événements Windows, sources `stornvme`, `disk`, `Ntfs` (ID 129, 153, 140, 55) autour des incidents. Fait le 28 nov : `lsusb -t`, `fwupdmgr get-updates`, démarrage rapide désactivé (déclaratif). `usb 3-2` : non identifiable.
+
+### Questions ouvertes (à documenter si l'occasion se présente)
+
+- Boots courts « crash » récents : gels ou resets volontaires ? Seul le boot -5 (25 nov) a été examiné.
+- Runs 1 et 2 : heure de l'arrêt volontaire (run 1 : exacte si utile) ; nature des pauses (veille ou éveillé inactif).
+- Gel 0b : logs détaillés non relevés ; fin des boots -3 et -2 (message d'arrêt ou non).
+- `readlink` du pilote de `01:00.0` et `lsmod` non collés : réserve sur « NVIDIA hors de cause ».
+- Memtest : nombre de passes (MemTest86, diagnostic Windows) non précisé.
+- Sauts d'horloge : cause inconnue. Événements Windows d'août-septembre : secteur ou batterie inconnu (aucune donnée du 17/08 au 21/09).
 
 ## En cours
 
-Session Linux du 27 nov sans gel jusqu'à l'arrêt volontaire prévu (heure non notée). Journal Windows et rapport batterie lus le 27 nov au soir (voir sections dédiées). Prochaine étape : retour sous Linux, vérifications habituelles, puis état SMART des NVMe (Suite prévue, point 8).
-
-28 nov : document antérieur intégré. Si la machine est encore sous Windows : relever l'état de `IDLEDISABLE` et préserver les minidumps (Suite prévue, points 11 et 12), en lecture seule. Ne pas remettre `IDLEDISABLE` à 0 sans décision explicite.
-
 ## Consignes pour la suite
 
-- Au retour sous Linux : vérifier `uptime -s`, `/proc/cmdline`, `scaling_driver`, puis utiliser la machine sans modifier la configuration. Ne pas réappliquer le bloc F.
 - La ligne 14 de `/etc/fstab` (NTFS) reste commentée : ne pas la rétablir sans décision explicite.
 - Ne rien modifier avant d'avoir lu les logs du boot précédent en cas de gel.
 - Windows : ne pas modifier `IDLEDISABLE` (relever d'abord son état) ; préserver les minidumps avant tout nettoyage de disque ou de journaux.
