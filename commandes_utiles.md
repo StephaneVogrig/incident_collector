@@ -8,6 +8,7 @@ sudo journalctl -b -1 -n 30 --no-pager
 sudo journalctl -b -1 -p warning --no-pager | tail -40
 sudo journalctl -b -1 -k --no-pager | grep -i -E 'mce|amdgpu|nvme|pcie|aer|xid'
 sudo journalctl -b -1 -k -g 'Kernel command line' --no-pager | tail -1
+journalctl -b -1 -k | grep BOOT_IMAGE
 ```
 
 Vérifier l'essai en cours :
