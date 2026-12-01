@@ -1,8 +1,11 @@
 # Synthèse stabilité ROG Strix G713QM
 
-Mise à jour : 2026-11-29.
+Mise à jour : 2026-12-01.
 Ce fichier = état des connaissances, protocole de test, actions.
-Journal chronologique et mesures détaillées : `synthese-stabilite-annexe.md`.
+Fichiers complementaires :
+  - `synthese-stabilite-annexe.md`
+  - `synthese-stabilite-chronologie_linux.md`
+  - `synthese-stabilite-chronologie_windows.md`
 
 ## État actuel
 
@@ -144,15 +147,16 @@ Valable pour ce démarrage seulement.
 
 ### Journal des essais (UTC)
 
-| Essai | Paramètres (en plus de la base) | Config vérifiée | Usage | Noyau | Début | Fin | Durée | Résultat |
+| Essai | Paramètres (en plus de la base) | Config vérifiée | Usage | Noyau | Début | Fin | Durée | Arrêt | Résultat |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| 0a | Aucun | cmdline conforme | non consigné | non consigné | 2026-11-26 08:56:55 | 2026-11-26 09:33:09 (estimée) | ≥ 35 min | Gel |
-| 0b | Aucun (NTFS monté) | non consignée | non consigné | non consigné | 2026-11-26 09:34:42 | 2026-11-26 10:08:06 (estimée) | ≥ 33 min | Gel |
-| 1, run 1 | A à E, NTFS démonté | A à E oui ; F jamais relu | travail réel, ~3 h de pauses (nature inconnue) | 6.8.0-138 | 2026-11-26 10:09:11 | 2026-11-26 21:55:03 | 11:45:52 | Stable ; arrêt volontaire |
-| 1, run 2 | A à E, NTFS démonté | A à E oui (22:28) ; F non actif | pauses de nature non précisée | 6.8.0-138 | 2026-11-27 08:41:17 | 2026-11-27 21:46:54 | 13:05:37 | Stable ; arrêt volontaire |
-| 1, run 3 | A à E | cmdline oui ; F non relevé | non précisé | 6.8.0-149 | 2026-11-28 00:14:01 | 2026-11-28 03:04:45 | 2:50:44 | Stable ; arrêt volontaire |
-| 1, run 4 | A à E | cmdline oui ; F non relevé | non précisé | 6.8.0-149 | 2026-11-28 09:36:26 | 2026-11-28 15:22:14 | 5:45:48 | Stable ; arrêt volontaire |
-| 1, run 5 | A à E | cmdline oui ; F non relevé | non précisé | 6.8.0-149 | 2026-11-28 16:53:02 | 2026-11-29 01:23:32 | 8:30:30 | Stable |
+| 0a | Aucun | cmdline conforme | non consigné | non consigné | 2026-11-26 09:56:55 CET | 2026-11-26 10:33:09 CET (estimée) | ≥ 35 min | Forcé | Gel |
+| 0b | Aucun (NTFS monté) | non consignée | non consigné | non consigné | 2026-11-26 10:34:42 CET | 2026-11-26 11:08:06 CET (estimée) | ≥ 33 min | Forcé | Gel |
+| 1, run 1 | A à E, NTFS démonté | A à E oui ; F jamais relu | travail réel, ~3 h de pauses (nature inconnue) | 6.8.0-138 | 2026-11-26 11:09:11 CET | 2026-11-26 22:55:03 CET | 11:45:52 | Volontaire | Stable |
+| 1, run 2 | A à E, NTFS démonté | A à E oui (22:28) ; F non actif | pauses de nature non précisée | 6.8.0-138 | 2026-11-27 09:41:17 CET | 2026-11-27 22:46:54 CET | 13:05:37 | Volontaire | Stable |
+| 1, run 3 | A à E | cmdline oui ; F non relevé | non précisé | 6.8.0-149 | 2026-11-28 01:14:01 CET | 2026-11-28 04:04:45 CET | 2:50:44 | Volontaire | Stable |
+| 1, run 4 | A à E | cmdline oui ; F non relevé | non précisé | 6.8.0-149 | 2026-11-28 10:36:26 CET | 2026-11-28 16:22:14 CET | 5:45:48 | Volontaire | Stable |
+| 1, run 5 | A à E | cmdline oui ; F non relevé | non précisé | 6.8.0-149 | 2026-11-28 17:53:02 CET | 2026-11-29 02:23:32 CET | 8:30:30 | Volontaire | Stable |
+| 1, run 6 | A à E | cmdline oui ; F non relevé | non précisé | 6.8.0-149 | 2026-11-29 10:39:49 CET | 2026-11-30 01:32:18 CET | 14:52:29 | Volontaire | Stable |
 
 Écarts de protocole connus : F non actif au run 2 ; changement de noyau 138 → 149 au run 3 (raison inconnue).
 
