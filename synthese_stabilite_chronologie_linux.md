@@ -57,14 +57,14 @@ Détail des blocs noyau dans `wtmp` ; frontière exacte entre noyaux incertaine 
 
 ### Boot 2026-11-25 22:27:18 CET - unclean
 - Noyau : 6.8.0-138-generic
-- `BOOT_IMAGE=/boot/vmlinuz-6.8.0-138-generic root=UUID=a313925e-fcfc-407a-a6c4-6b1c5eb1c8e7 ro quiet splash tsc=nowatchdog processor.max_cstate=1 vt.handoff=7`
+- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 vt.handoff=7`
 - Dernière entrée journalctl : 23:31:56 CET
 - Uptime : ≥ 01:04:38
 - Arrêt : forcé
 
 ### Boot 2026-11-25 23:35:24 CET - unclean
 - Noyau : 6.8.0-138-generic
-- `BOOT_IMAGE=/boot/vmlinuz-6.8.0-138-generic root=UUID=a313925e-fcfc-407a-a6c4-6b1c5eb1c8e7 ro quiet splash tsc=nowatchdog processor.max_cstate=1 vt.handoff=7`
+- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 vt.handoff=7`
 - Dernière entrée journalctl : 23:35:55 CET
 - Uptime : ≥ 00:00:31
 - Arrêt : forcé
@@ -72,14 +72,14 @@ Détail des blocs noyau dans `wtmp` ; frontière exacte entre noyaux incertaine 
 
 ### Boot 2026-11-26 01:26:13 CET - unclean
 - Noyau : 6.8.0-138-generic
-- `Command line: BOOT_IMAGE=/boot/vmlinuz-6.8.0-138-generic root=UUID=a313925e-fcfc-407a-a6c4-6b1c5eb1c8e7 ro quiet splash tsc=nowatchdog processor.max_cstate=1 vt.handoff=7`
+- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 vt.handoff=7`
 - Dernière entrée journalctl : 01:47:04 CET
 - Uptime : ≥ 00:20:51
 - Arrêt : forcé
 
 ### Boot 2026-11-26 09:56:55 CET - Essai 0a
 - Noyau : 6.8.0-138-generic
-- `BOOT_IMAGE=/boot/vmlinuz-6.8.0-138-generic root=UUID=a313925e-fcfc-407a-a6c4-6b1c5eb1c8e7 ro quiet splash tsc=nowatchdog processor.max_cstate=1 vt.handoff=7`
+- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 vt.handoff=7`
 - Freeze
 - aucun log utile (pas de MCE, AER, erreur `amdgpu`, `nvme` ou `pcie`).
 - Dernière entrée journalctl : 10:33:09 CET
@@ -88,7 +88,7 @@ Détail des blocs noyau dans `wtmp` ; frontière exacte entre noyaux incertaine 
 
 ### Boot 2026-11-26 10:34:42 CET - Essai 0b
 - Noyau : 6.8.0-138-generic
-- `BOOT_IMAGE=/boot/vmlinuz-6.8.0-138-generic root=UUID=a313925e-fcfc-407a-a6c4-6b1c5eb1c8e7 ro quiet splash tsc=nowatchdog processor.max_cstate=1 vt.handoff=7`
+- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 vt.handoff=7`
 - NTFS monté
 - Freeze avec écran noir et Caps Lock mort ; logs détaillés non relevés.
 - Dernière entrée journalctl : 11:08:06 CET.
@@ -105,7 +105,7 @@ Détail des blocs noyau dans `wtmp` ; frontière exacte entre noyaux incertaine 
 
 ### Boot 2026-11-27 09:41:17 CET - Essai 1 Run 2
 - Noyau : 6.8.0-138-generic
-- `BOOT_IMAGE=/boot/vmlinuz-6.8.0-149-generic root=UUID=a313925e-fcfc-407a-a6c4-6b1c5eb1c8e7 ro quiet splash tsc=nowatchdog processor.max_cstate=1 idle=poll amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
+- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 idle=poll amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
 - `acpi-cpufreq`, `pm_qos_latency_tolerance_us` = 0 sur nvme0 et nvme1 (vérifiés vers 22:28).
 - Bloc F oublié après le boot, réappliqué : début de la répétition 11:17:15, fin du critère 14:17:15 (CET).
 - Configuration tenue sans gel sur ≥ 12 h : A à E, avec F actif sur une durée indéterminée (peut-être nulle).
@@ -119,7 +119,7 @@ Détail des blocs noyau dans `wtmp` ; frontière exacte entre noyaux incertaine 
 
 ### Boot 2026-11-28 01:14:01 CET - Essai 1 Run 3
 - Noyau : 6.8.0-149-generic.
-- `BOOT_IMAGE=/boot/vmlinuz-6.8.0-149-generic root=UUID=a313925e-fcfc-407a-a6c4-6b1c5eb1c8e7 ro quiet splash tsc=nowatchdog processor.max_cstate=1 idle=poll amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
+- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 idle=poll amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
 - `scaling_driver` = `acpi-cpufreq`.
 - noyau change sans intervention de l'utilisateur, raison inconnue (hypothèse non vérifiée : GRUB démarre par défaut le noyau le plus récent).
 - Fin : 2026-11-28 04:04:45 CET (wtmp `[shutdown]`)
@@ -128,31 +128,31 @@ Détail des blocs noyau dans `wtmp` ; frontière exacte entre noyaux incertaine 
 
 ### Boot 2026-11-28 10:36:26 CET - Essai 1 Run 4
 - Noyau 6.8.0-149-generic
-- `BOOT_IMAGE=/boot/vmlinuz-6.8.0-149-generic root=UUID=a313925e-fcfc-407a-a6c4-6b1c5eb1c8e7 ro quiet splash tsc=nowatchdog processor.max_cstate=1 idle=poll amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
+- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 idle=poll amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
 - 2026-11-28 16:22:14 CET (wtmp `[shutdown]`)
 - Uptime 05:45:48
 - Arrêt : volontaire.
 
 ### Boot 2026-11-28 17:53:02 CET - Essai 1 Run 5
 - Noyau : 6.8.0-149-generic
-- `BOOT_IMAGE=/boot/vmlinuz-6.8.0-149-generic root=UUID=a313925e-fcfc-407a-a6c4-6b1c5eb1c8e7 ro quiet splash tsc=nowatchdog processor.max_cstate=1 idle=poll amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
+- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 idle=poll amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
 - Fin : 2026-11-29 02:23:32 CET (wtmp `[shutdown]`)
 - Uptime : 8:30:30.
 - Arrêt : volontaire.
 
 ### Boot 2026-11-29 10:39:49 CET - Essai 1 Run 6
 - Noyau 6.8.0-149-generic
-- `BOOT_IMAGE=/boot/vmlinuz-6.8.0-149-generic root=UUID=a313925e-fcfc-407a-a6c4-6b1c5eb1c8e7 ro quiet splash tsc=nowatchdog processor.max_cstate=1 idle=poll amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
+- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 idle=poll amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
 - Fin : 2026-11-30 01:32:18 CET
 - Uptime : 14:52:29
 - Arrêt : volontaire
 
 ### Boot 2026-11-30 11:05:24 CET - Essai 1 Run 7
 - Noyau 6.8.0-149-generic
-- `BOOT_IMAGE=/boot/vmlinuz-6.8.0-149-generic root=UUID=a313925e-fcfc-407a-a6c4-6b1c5eb1c8e7 ro quiet splash tsc=nowatchdog processor.max_cstate=1 idle=poll amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
-- Fin :
-- Uptime :
-- Arrêt :
+- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 idle=poll amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
+- Fin :2026-12-01 16:56:49 CET
+- Uptime : 29:51:25
+- Arrêt : Volontaire
 
 
 ### 2026-12-03 Log temperature cpu automatique
@@ -161,10 +161,41 @@ Le script de log des temperature cpu est charge automatiquement au boot, par le 
 
 ### 2026-12-03 17:44:00 Suppression du parametre idle=poll
 
-### Boot 2026-12-03 17:46:10 - Sans `idle=poll Freeze
-
+### Boot 2026-12-03 17:46:10 CET - Sans `idle=poll` => Freeze
 - Noyau 6.8.0-149-generic
-- `BOOT_IMAGE=/boot/vmlinuz-6.8.0-149-generic root=UUID=a313925e-fcfc-407a-a6c4-6b1c5eb1c8e7 ro quiet splash tsc=nowatchdog processor.max_cstate=1 amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
-- Fin : >= 17:52:15 = dernier enregistrement temperature.log
+- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
+- Fin : >= 2026-12-03 17:52:15 CET = dernier enregistrement temperature.log
 - Uptime : >= 00:05:35
 - Arrêt : Freeze - force
+
+### Boot 2026-12-03 17:54:49 CET
+- Noyau 6.8.0-149-generic
+
+- Fin : 2026-12-03 17:58:24 CET
+### Boot 2026-12-03 19:13:07 CET - Sans `idle=poll` => Freeze
+- Noyau 6.8.0-149-generic
+- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
+- Fin : >= 2026-12-03 19:47:09 CET = dernier enregistrement temperature.log
+- Uptime : >= 00:34:02
+- Arrêt : Freeze - force
+
+### Boot 2026-12-03 19:48:46 CET - Sans `idle=poll`
+- Noyau 6.8.0-149-generic
+- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
+- Fin : 2026-12-03 20:25:21 CET
+- Uptime : 00:36:35
+- Arrêt : volontaire
+
+### Boot 2026-12-03 22:42:46 CET - Sans `idle=poll` => Freeze
+- Noyau 6.8.0-149-generic
+- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
+- Fin : >= 2026-12-03 23:00:03 CET
+- Uptime : 00:18:32
+- Arrêt : Freeze - force
+
+### Boot 2026-12-03 23:01:18 CET - Sans `idle=poll` => Freeze, ecran noir
+- Noyau 6.8.0-149-generic
+- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
+- Fin : >= 2026-12-03 23:21:47 CET
+- Uptime : >= 00:21:24
+- Arrêt : Freeze, ecran noir - force
