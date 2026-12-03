@@ -1,497 +1,305 @@
-# Spécification : Normalisation et correction des données de boots Linux
+# Spécification : Normalisation des données de boots Linux
 
-Version 1.1
+Version 2.0
 
-## 1. Objet et périmètre
+## 1. Contexte
 
-Produire un jeu de données corrigé, horodaté en UTC, borné en cas d'incertitude et accompagné de diagnostics, à partir d'un journal de boots Linux d'environ 1 000 sessions sur 3 ans.
+### Source
 
-Le journal provient d'un ordinateur en dual boot Windows / Linux, dont les différences de gestion de la RTC ont provoqué des décalages temporels.
+Le journal provient d'un script maison exploitant les fichiers `wtmp` et `wtmp.1` présents sur la machine.
 
-L'objectif est de reconstruire les timestamps et les durées des sessions Linux, en exploitant les contraintes chronologiques du journal, sans supposer que chaque timestamp observé est correct.
+Le script :
 
-**Hors périmètre** : analyse statistique, agrégation par build, calcul de taux/MTBF, comparaison de kernels, interprétation de stabilité.
+- lit uniquement `wtmp.1` puis `wtmp`, concaténés dans cet ordre
+- ne fait aucun tri : conserve l'ordre dans les fichiers d'origine
+- n'utilise que les enregistrements `reboot` et `shutdown`
+- produit une ligne par session : début | noyau | fin | durée
+- session normale : `reboot` suivi d'un `shutdown`, durée = shutdown - boot
+- reboot → reboot : fin `not recorded`, durée `<= écart` entre les deux reboot
+- shutdown → shutdown : début `not recorded`, noyau `unknown`, durée `<= écart` entre les deux shutdown
+- shutdown en tout début de log : début `before log`, noyau `unknown`, durée `unknown`
+- `ongoing` si le dernier reboot du flux n'est suivi d'aucun shutdown ; durée = maintenant - boot
+- convertit l'horodatage ISO 8601 en epoch en awk, puis l'affiche dans le fuseau choisi (`--tz`)
 
-## 2. Mécanisme identifié
+### Contenu
 
-Windows peut laisser la RTC à l'heure locale, tandis que Linux la considère comme UTC. Le timestamp du démarrage Linux peut alors être décalé de +1 h ou +2 h (en France métropolitaine), selon la période.
+Le journal liste les sessions (intervalles boot–arrêt) d'un système Linux sur un ordinateur en dual-boot Windows / Linux, à raison d'une entrée par session.
 
-Ce décalage peut persister sur plusieurs boots Linux, jusqu'à une éventuelle réécriture de la RTC. Le timestamp de début, lu avant resynchronisation réseau, peut être décalé, tandis que la fin, enregistrée après resynchronisation, peut être correcte. Cela explique notamment les durées négatives.
+Les horodatages sont en heure locale suivie de l'abréviation du fuseau (`CET` ou `CEST`), ce qui permet de les convertir sans ambiguïté en UTC.
 
-Le décalage applicable dépend du contexte temporel et ne doit pas être supposé constant sur l'ensemble du journal.
+Chaque entrée contient :
 
-## 3. Hypothèses
+- le début :
+  - l'horodatage du boot
+  - `not recorded` lorsque le boot n'est pas enregistré (shutdown → shutdown)
+  - `before log` pour un shutdown en tout début de log
+- la version du noyau, ou `unknown` lorsque le boot est `not recorded` ou `before log`
+- la fin :
+  - l'horodatage de l'arrêt
+  - `not recorded` lorsque l'arrêt n'est pas enregistré (reboot → reboot)
+  - `ongoing` pour la session en cours
+- une durée, calculée et non mesurée :
+  - `arrêt − boot` lorsque début et fin sont connus
+  - `<= écart` lorsque le début ou la fin est `not recorded` : l'écart est calculé entre les deux enregistrements de même type consécutifs dans l'ordre du fichier (deux reboot, ou deux shutdown). Il inclut alors l'éventuel temps hors session. Il peut être négatif lorsque les horodatages ne suivent pas l'ordre du fichier.
+  - `unknown` lorsque le début est `before log`
+  - pour `ongoing`, `instant d'extraction − boot` : elle dépend de l'instant d'extraction du journal.
 
-- L'ordre des sessions dans le journal est fiable, sauf anomalie diagnostiquée.
-- Les débuts peuvent être décalés
-- les fins des sessions terminées proprement sont considérées fiables, sauf anomalie ou sessions courtes.
-- Les décalages possibles sont déterminés selon le contexte.
-- Pour une session unclean, le début du boot suivant sert de borne conventionnelle, sans représenter nécessairement une véritable fin.
-- Une correction n'est considérée comme certaine que si les contraintes l'imposent.
+### Extrait
 
-## 4. Règles d'inférence
-
-### Sessions avec une vraie fin
-
-1. Durée négative : décalage certain sur le début. Durée réelle ≈ durée affichée + décalage. C'est la seule preuve qui ne dépend pas du modèle.
-2. Durée positive : inconnu. Une durée plausible ne prouve pas l'absence de décalage.
-3. Début de la session suivante antérieur à la fin de la précédente : décalage certain quelque part. Cela contredit aussi l'idée que l'écart persiste, donc c'est un événement anormal (réglage manuel du BIOS, ordre bizarre dans wtmp) à examiner à part.
-4. Écart positif mais inférieur au décalage (moins d'1h ou 2h) entre la fin d'une session et le début de la suivante : les deux sont dans le même état, décalées toutes les deux ou aucune. C'est une égalité, pas une valeur.
-5. Écart supérieur au décalage : inconnu. Il peut s'agir d'un arrêt long, d'une session Windows entre les deux, ou d'un décalage.
-
-### Sessions « unclean »
-
-Pour elles, la « fin » est le début du démarrage suivant. La durée est donc l'intervalle entre deux démarrages, sessions Windows éventuelles comprises.
-
-6. Intervalle négatif : le premier démarrage est décalé, le second ne l'est pas. Certain.
-7. Intervalle positif mais inférieur au décalage : le second démarrage ne peut pas être décalé si le premier est correct. Donc si le premier est connu correct, le second l'est aussi. Réciproquement, si le second est décalé, le premier l'est aussi.
-8. Intervalle supérieur au décalage : inconnu.
-
-## Sessions non adjacentes
-
-9. Les règles 1, 3 et 6 s'appliquent aussi entre deux sessions éloignées dans le log : si un démarrage plus tardif dans wtmp a une heure antérieure à celle d'un démarrage précédent, le précédent est décalé et le tardif ne l'est pas. Même logique si le début tardif tombe avant la fin d'une session antérieure.
-
-## Propagation des contraintes
-
-10. Une session dont le début est prouvé correct a aussi une fin correcte, donc une durée exacte.
-
-11. Vers l'arrière : si une session est prouvée décalée (durée négative) et que l'écart avec la précédente est inférieur au décalage, la précédente est décalée aussi.
-
-
-### consequense dans les logs Linux
-Au demarrage de Linux utilise la RTC avant qu'elle ne soit synchronise.
-Si la RTC est decale, les log enregistre alors un horodatage de debut decale.
-On peut se retrouver avec des debut de session posterieur a leur fin.
-Les logs sont renseigne dans l'ordre des evenements reels independamment des horodatage de debut.
-On peut se retrouver avec un debut de session anterieur a demarrage ou a la fin d'un session precedente.
-
-Cela amene deux situations particulieres :
-    - sur des session plus courte que le decalage, la fin est anterieure au debut et la duree de session calculee est negative.
-
-    - si une session est decale, que la suivante ne l'est pas (cas de deux demarrage successif sous Linux), l'ordre chronologique chronologique n'est plus respecte si l'ecart entre les deux session est inferieur au decalage.
-```log
-2026-10-23 22:02:24 CEST  6.8.0-138-generic       unclean                    -1h12m34s ?
-2026-10-23 20:49:50 CEST  6.8.0-138-generic       unclean                     2h48m13s ?
+```
+...
+2026-10-23 21:38:35 CEST  6.8.0-138-generic  not recorded                  <= 23m49s
+2026-10-23 22:02:24 CEST  6.8.0-138-generic  not recorded               <= -1h12m34s
+2026-10-23 20:49:50 CEST  6.8.0-138-generic  not recorded                <= 2h48m13s
+2026-10-23 23:38:03 CEST  6.8.0-138-generic  not recorded                  <= 30m31s
+2026-10-24 00:08:34 CEST  6.8.0-138-generic  not recorded                  <= 43m23s
+2026-10-24 00:51:57 CEST  6.8.0-138-generic  2026-10-24 00:56:55 CEST          4m58s
+2026-10-25 20:34:35 CET   6.8.0-138-generic  2026-10-25 19:41:06 CET         -53m29s
+...
+2026-12-02 16:49:44 CET   6.8.0-149-generic  ongoing                        6h36m26s
 ```
 
-### Session avec un horodatage de fin
-
-* Duree negative
-
-```log
-2026-01-07 13:22:11 CET   6.8.0-90-generic        2026-01-07 12:25:14 CET      -56m57s
-2026-10-03 14:01:43 CEST  6.8.0-138-generic       2026-10-03 12:09:15 CEST   -1h52m28s
-```
-La RTC a ete mise a jour durant la session
-```python
-    si fin < debut
-        debut = decale_prouve
-        fin   = ok_prouve
-    fin de si
-```
-
-* propagation de debut = ok_prouve
-Si le debut n'est pas decale, la fin ne peut pas l'etre meme en l'absence de synchronisation.
-```python
-    si debut = ok_prouve
-        fin = ok_prouve
-    fin de si
-```
-
-* Ecart avec une session precedente dont la fin est ok_prouve
-Si l'ecart entre le debut de la seance et la fin de la precedente est inferieur au decalage possible, si la fin de la session est ok_prouve on est sur qu'il n'y a pas de decalage. Et par propagation la fin n'est pas decale.
-```python
-    si  (precedent.fin = ok_prouve)
-    and (courant.debut - precedent.fin) < decalage
-        courant.debut = ok_prouve
-        courant.fin   = ok_prouve
-    fin de si
-```
-
-
-
-### Session unclean
-
-* Debut de session anterieur au debut de la session precedente.
-```log
-2026-10-23 22:02:24 CEST  6.8.0-138-generic       unclean                    -1h12m34s ?
-2026-10-23 20:49:50 CEST  6.8.0-138-generic       unclean                     2h48m13s ?
-```
-    - courante.debut = ok_prouve
-    - precedente.debut = decale_prouve
-
-
-* Ecart
-##  Cas corrige
-
-### Le debut de session est posteieur a sa fin
-L'horodatage enregistre au debut a subit un decalage RTC et la RTC a ete synchronise au cours de la session.
-Le debut de session est posterieur a sa fin.
-```log
-2026-10-03 14:01:43 CEST  6.8.0-138-generic       2026-10-03 12:09:15 CEST   -1h52m28s
-```
-Corrections :
-* horodatage de debut diminue du decalage.
-* duree de session augmentee du decalage.
-
-### Le debut de session est posterieur au debut de la session suivante.
-```log
-2026-10-23 22:02:24 CEST  6.8.0-138-generic       unclean                    -1h12m34s ?
-2026-10-23 20:49:50 CEST  6.8.0-138-generic       unclean                     2h48m13s ?
-```
-```log
-2026-10-23 21:10:49 CEST  6.8.0-138-generic       unclean                       27m46s ?
-2026-10-23 21:38:35 CEST  6.8.0-138-generic       unclean                       23m49s ?
-2026-10-23 22:02:24 CEST  6.8.0-138-generic       unclean                    -1h12m34s ?
-2026-10-23 20:49:50 CEST  6.8.0-138-generic       unclean                     2h48m13s ?
-2026-10-23 23:38:03 CEST  6.8.0-138-generic       unclean                       30m31s ?
-2026-10-24 00:08:34 CEST  6.8.0-138-generic       unclean                       43m23s ?
-2026-10-24 00:51:57 CEST  6.8.0-138-generic       2026-10-24 00:56:55 CEST       4m58s
-```
-
-## 2. Invariants absolus
-
-- Ne jamais modifier le fichier source ni écraser une valeur source.
-- Conserver strictement l’ordre des lignes (`rang_boot` commence à 1).
-- Ne jamais trier par timestamp.
-- Ne jamais supprimer une session, même anormale.
-- Ne jamais inventer de valeur ni appliquer de correction silencieuse.
-- Toute incertitude est bornée explicitement.
-- Distinguer strictement `null`( vide/non applicable) de `0` ou `false`.
-- Tout résultat doit être reproductible et rattachable à sa ligne source + `rang_boot`.
-
-## 3. Entrée et paramètres
-
-### Format d’entrée
-
-Une ligne par boot (ordre `wtmp`) :
-
-```log
-2026-05-18 16:05:49 CEST  6.8.0-111-generic       2026-05-18 16:12:29 CEST       6m40s
-```
-```text
-<début "YYYY-MM-DD HH:MM:SS TZ"> <build> <fin "YYYY-MM-DD HH:MM:SS TZ" | "unclean" | "running"> <durée_humaine> [?]
-```
-
-Types déduits du 3ᵉ champ :
-
-| Valeur du 3ᵉ champ | Type de session |
-| ------------------ | --------------- |
-| timestamp de fin   | `clean`         |
-| `unclean`          | `unclean`       |
-| `running`          | `running`       |
-
-- <durée_humaine> : durée composée (ex. 34m29s, 11h45m52s, éventuellement signée -), convertie en secondes entières (duree_src).
-- Un éventuel `?` final sur les lignes `unclean` est ignoré.
-- Une seule session `running` est attendue en fin de journal. Tout écart déclenche un avertissement.
-
-### Paramètres configurables
-
-| Paramètre | Défaut          | Rôle                            |
-| --------- | --------------- | ------------------------------- |
-| `COURTE`  | `300` s (5 min) | Seuil de session `clean` courte |
-
-## 4. Pipeline en 3 phases
-
-### Phase 1 — Validation et normalisation des types
-
-Renseigner les champs :
-- `rang_boot`
-- `ligne_src`
-
-Valider la structure de chaque ligne et extraire les champs sources :
-- `debut_src`
-- `build`
-- `fin_src`
-- `duree_src`
-
-Convertir `debut_src` en :
-- `debut_utc` en seconde depuis epoch
-- `tz_debut` en secondes
-
-`build` = <build>
-
-* Si `fin_src` = <"YYYY-MM-DD HH:MM:SS TZ"> :
-    Convertir `fin_src` en:
-        `fin_utc` en seconde depuis epoch
-        `tz_fin` en secondes
-        `type_session` = `clean`
-        `a_verifier_dst` = true si `tz_debut` ≠ `tz_fin`
-
-* Si `fin_src` = <"unclean"> :
-    Convertir le champ <fin> en :
-        `fin_utc` = null
-        `tz_fin` = null
-        `type_session` = `unclean`
-
-* Si `fin_src` = <"running"> :
-    `fin_utc` = null
-    `tz_fin` = null
-    `type_session` = `running`
-
-Convertir `duree_src` en :
-- `duree_src_s`
-
-### Phase 2 — Détection, correction et propagation en cascade
-
-La soustraction de tz_debut correspond à l'amplitude du décalage RTC induit lors du passage Windows → Linux, exprimée en secondes, et non à une correction de fuseau horaire.
-
-Evaluer dans cet ordre sur chaque session :
-
-```python
-
-debut_corr = debut_utc
-debut_state = suspect
-flag_corr_debut = false
-flag_corr_fin = false
-violation_rtc = false
-incoherence_ordre = false
-anomalie = false
-
-si type_session = 'clean'
-    fin_corr = fin_utc
-    Si debut_utc < fin_utc
-        fin_state = suspect
-    sinon
-        # l'horloge a été corrigée en cours de session. Le début est décalé, la fin est juste.
-        debut_corr = debut_utc - tz_debut
-        flag_corr_debut = true
-        debut_state = ok
-        fin_state = ok
-        violation_rtc = true
-    fin de si
-fin de si
-
-si precedent.type_session= 'clean'
-    si debut_corr < precedent.fin_corr
-        # la fin de la session precedente est décalé
-        # on considere qu'elle n'a pas ete recale durant la session
-        # elle est donc décalé aussi au debut
-        precedent.violation_rtc= true
-        si tz_debut = precedent.tz_debut
-            # la precedente est décalé donc la session courante ne l'est pas
-            debut_state = 'ok'
-            fin_state   = 'ok'
-            si precedent.fin_state= 'ok'
-                precedent.anomalie= true
-            sinon
-                precedent.debut_corr     = precedent.debut_utc - precedent.tz_debut
-                precedent.flag_corr_debut= true
-                precedent.debut_state    = 'ok'
-                precedent.fin_corr       = precedent.fin_utc - precedent.tz_debut
-                precedent.flag_corr_fin  = true
-                precedent.fin_state      = 'ok'
-            fin de si
-        fin de si
-    sinon si precedent.fin_state= ok
-        and (debut_corr - precedent.fin_corr) < tz_debut
-            # la session courante n'est pas décalé
-            # la fin est considere aussi non décalé
-            debut_state     = 'ok'
-            fin_state       = 'ok'
-    fin de si
-fin de si
-
-# si le test suivant provoque une modification de precedent.debut_corr)
-# il faut propager ce test en cascade vers l'amont, sur les sessions precedentes
-# la propagation s'arrete quand on a atteint la premiere session (rang_boot =1)
-# ou quand precedent.debut_corr n'est pas modifié
-si debut_corr < precedent.debut_corr
-    # l'horloge de la session precedente est décalé au demarrage
-    incoherence_ordre = true
-    precedent.violation_rtc = true
-    si precedent.debut_state = 'ok'
-        precedent.anomalie = true
-    sinon
-        precedent.debut_corr      = precedent.debut_utc - precedent.tz_debut
-        precedent.flag_corr_debut = true
-        precedent.debut_state     = 'ok'
-    fin de si
-    si tz_debut = precedent.tz_debut
-        # la session courante n'est pas décalé
-        # la fin est considere aussi non décalé
-        debut_state     = 'ok'
-        fin_state       = 'ok'
-    fin de si
-fin de si
-# ------------ fin du code a propager --------------------
-
-si type_session = 'running'
-    fin_corr = debut_corr + duree_src_s
-    si debut_state = 'ok'
-        fin_state = 'ok'
-    fin de si
-fin de si
-```
-
-### Phase 3 — Calcul des durées finales
-
-A n'executer qu'une seule fois apres la phase 2.
-
-```python
-
-debut_max_corr = debut_corr
-si debut_state == ok
-    debut_min_corr = debut_corr
-fin de si
-si debut_state == suspect
-    debut_min_corr = debut_corr - tz_debut
-fin de si
-
-si type_session = 'clean'
-    si debut_state == 'ok'
-        fin_state = 'ok'
-    fin de si
-    fin_max_corr = fin_corr
-    si fin_state == 'ok'
-        fin_min_corr = fin_corr
-    sinon
-        fin_min_corr = fin_corr - tz_debut
-    fin de si
-sinon
-    fin_min_corr = null
-    fin_max_corr = null
-fin de si
-
-# ---------- durées ----------
-si type_session == 'clean'
-    duree     = fin_corr - debut_corr
-    duree_max = fin_max_corr - debut_min_corr
-    duree_min = fin_max_corr - debut_max_corr      # couplage : s-e >= 0
-    # fin_min_corr ne contraint pas la durée : e <= s impose
-    # fin_max - debut_max comme plancher, plus fort que fin_min - debut_max
-
-sinon si type_session == 'unclean'
-    si derniere session
-        duree = null
-        duree_min = null
-    sinon:
-        # borne supérieure de fonctionnement, pas une durée fiable
-        # our les faible duree peut indiquer des reboot frequent
-        duree     = suivant.debut_corr - debut_corr
-        duree_min = suivant.debut_min_corr - debut_max_corr
-        duree_max = suivant.debut_max_corr - debut_min_corr
-    fin de si
-sinon si type_session == 'running'
-    # duree_src = extraction - debut_décalé = vraie_durée - s
-    duree     = duree_src_s
-    duree_min = duree_src_s
-    duree_max = duree_src_s + (tz_debut si debut_state == 'suspect' sinon 0)
-fin de si
-
-# ---------- Anomalie et drapeaux ----------
-si duree_max != null and duree_max < 0:
-    anomalie = true # contradiction certaine ; ne jamais remettre à false
-fin de si
-si duree_min != null
-    duree_min = max(0, duree_min)   # plancher physique, après le test d'anomalie
-    duree_max = max(0, duree_max)
-fin de si
-
-si type_session == 'clean'
-    courte            = (duree_max < COURTE)
-    courte_incertaine = (duree_min < COURTE and duree_max >= COURTE)
-sinon
-    courte = null ; courte_incertaine = null
-fin de si
-si type_session == 'unclean' et duree_max != null et non anomalie
-    si duree_max < COURTE:
-        courte_unclean = true       # certainement courte (reboot rapide)
-    sinon:
-        courte_unclean = null       # indéterminé : fonctionnement <= intervalle
-    # jamais false : l'absence de preuve n'est pas une preuve d'absence
-sinon si type_session == 'unclean'
-    courte_unclean = null           # dernière session ou anomalie : non évaluable
-sinon
-    courte_unclean = null           # non applicable (clean / running)
-fin de si
-```
-## 5. Sorties
-
-### 5.1 Jeu de données normalisé (CSV / JSONL)
-
-Une ligne par boot, ordre du journal.
-
-**Champs source**
-
-- `rang_boot`
-- `ligne_src`
-- `debut_src`
-- `build`
-- `fin_src`
-- `duree_src`
-- `type_session`
-
-**Champs temporels / bornes**
-
-- `debut_utc`
-- `fin_utc`
-- `tz_debut`
-- `tz_fin`
-- `debut_corr`
-- `fin_corr`
-- `debut_min_corr`
-- `debut_max_corr`
-- `fin_min_corr`
-- `fin_max_corr`
-- `flag_corr_debut`
-- `flag_corr_fin`
-
-**Durées (secondes)**
-
-- `duree`
-- `duree_min`
-- `duree_max`
-
-**Indicateurs**
-
-- `violation_rtc`
-- `incoherence_ordre`
-- `courte`
-- `courte_incertaine`
-- `anomalie`
-- `a_verifier_dst`
-
-### 5.2 Rapport de correction
-
-- Métadonnées : date, version, paramètres, fichier source, avertissements
-- Comptages : total, par type, par `courte`, `courte_incertaine`, `anomalie`, `incoherence_ordre`, `a_verifier_dst`, `violation_rtc`, `negatifs_apres_correctif`
-- `derniere_negative` : date de début de la dernière session `clean` ou `unclean` à durée brute négative
-
-### 5.3 Rapport d’anomalies
-
-Liste détaillée des cas `anomalie`, `violation_rtc`, `incoherence_ordre` et `a_verifier_dst` avec :
-
-- `ligne_src`
-- `rang_boot`
-- `type_session`
-- `build`
-- timestamps bruts
-- valeurs calculées
-- nature du problème
-
-## 6. Cas de référence
-
-### Session avec saut d'horloge au debut, recalée en cours de session
-```log
-2026-01-07 13:22:11 CET   6.8.0-90-generic        2026-01-07 12:25:14 CET      -56m57s
-2026-10-03 14:01:43 CEST  6.8.0-138-generic       2026-10-03 12:09:15 CEST   -1h52m28s
-```
-
-### Rupture chronologique
-```log
-2026-10-23 22:02:24 CEST  6.8.0-138-generic       unclean                    -1h12m34s ?
-2026-10-23 20:49:50 CEST  6.8.0-138-generic       unclean                     2h48m13s ?
-2026-10-23 23:38:03 CEST  6.8.0-138-generic       unclean                       30m31s ?
-```
-
-### Session courte
-```log
-2026-05-18 16:05:49 CEST  6.8.0-111-generic       2026-05-18 16:12:29 CEST       6m40s
-2026-05-18 16:12:45 CEST  6.8.0-111-generic       unclean                        1m52s ?
-2026-05-18 16:14:37 CEST  6.8.0-111-generic       unclean                        3m36s ?
-2026-05-18 16:18:13 CEST  6.8.0-111-generic       2026-05-18 16:22:31 CEST       4m18s
-2026-05-18 16:22:58 CEST  6.8.0-111-generic       unclean                        1m21s ?
-2026-05-18 16:24:19 CEST  6.8.0-111-generic       2026-05-18 16:28:19 CEST       4m00s
-2026-05-18 16:28:38 CEST  6.8.0-111-generic       2026-05-18 16:30:50 CEST       2m12s
-```
+### Ordre et fiabilité des horodatages
+
+Les entrées sont listées dans l'ordre d'enregistrement, qui n'est pas toujours celui des horodatages de boot.
+
+Les différences de gestion de l'horloge matérielle (RTC) entre les deux systèmes ont pu provoquer des horodatages décalés de l'heure réelle.
+
+L'ordinateur n'a pas toujours été connecté au réseau, la RTC n'a donc pas toujours été resynchronisée, que ce soit par Windows ou par Linux.
+
+## 2. Objectif
+
+À partir du journal, produire un jeu de données comprenant, pour chaque session :
+
+- l'ensemble des couples (boot, arrêt) candidats en UTC, compatibles avec le journal et la cohérence chronologique entre sessions
+- des bornes dérivées de cet ensemble : min et max du boot, de l'arrêt et de la durée
+- des diagnostics signalant les sessions dont l'ensemble de candidats est vide, ou contient plusieurs couples
+
+## 3. Hors périmètre
+
+- Analyse statistique
+- Agrégation par version de noyau
+- Calcul de taux de panne ou de temps moyen entre pannes
+- Comparaison de kernels
+- Interprétation de stabilité
+
+## 4. Mécanisme RTC
+
+Windows peut laisser l'horloge matérielle (RTC) à l'heure locale, tandis que Linux la considère comme de l'UTC. La valeur brute lue par Linux est alors supérieure à l'instant UTC réel d'un écart égal au décalage local : `+1 h` (CET) ou `+2 h` (CEST) en France métropolitaine.
+
+Ce décalage est celui en vigueur au moment où Windows a écrit la RTC, et non celui du moment où Linux la lit. Les deux diffèrent si un changement d'heure (DST) s'est produit entre l'écriture et la lecture.
+
+Le boot, lu avant resynchronisation réseau (NTP), peut être décalé, tandis que l'arrêt, enregistré après resynchronisation, peut être exact. Cela peut expliquer les durées négatives inscrites dans le journal : un arrêt exact (ou le boot exact d'une session suivante) est comparé à un boot initialement surestimé.
+
+Inversement, une durée plausible n'établit pas l'absence de décalage : si la RTC n'a pas été resynchronisée pendant la session, le boot et l'arrêt sont décalés du même écart, la durée est correcte, mais la session est mal positionnée sur l'axe temporel.
+
+## 5. Hypothèses
+
+Pour la session `ongoing`, l'arrêt désigne l'instant d'extraction, traité comme un horodatage d'arrêt : H1 et H2 s'y appliquent.
+
+### H1. Décalage par horodatage.
+Chaque horodatage brut vaut l'instant réel plus un décalage dans {0, +1 h, +2 h}, jamais négatif. Cela exclut un réglage manuel de l'horloge ou tout saut autre qu'une resynchro. Si violée : ensembles vides ou candidats faux.
+
+### H2. Cohérence intra-session.
+Pour une session, décalage_arrêt est dans {0, décalage_boot} : soit pas de resynchro (même décalage au boot et à l'arrêt), soit resynchro (arrêt exact). Cela exclut un boot exact avec un arrêt décalé, et deux décalages non nuls différents. si violée, le vrai couple est exclu, donc résultat faux (silencieux) ou ensemble vide (détecté).
+
+### H3. Durée maximale hors réseau.
+Aucune session sans connexion réseau ne dépasse 24 h. Non verifiable.
+
+### H4. Resynchro conditionnée au réseau.
+Toute session de plus de 24 h comporte une resynchro avant son arrêt. Donc une session dont l'arrêt porte le même décalage non nul que le boot dure au plus 24 h.
+
+### H5. Ordre du fichier = ordre réel.
+wtmp est en append-only, wtmp.1 est antérieur à wtmp, et aucun fichier n'a été réécrit, tronqué ou réordonné. Non vérifiable, et elle conditionne toutes les contraintes inter-sessions. Si violée : les diagnostics « vide » n'ont plus de sens.
+
+### H6. Sessions successives sans chevauchement.
+En temps réel, chaque session finit avant que la suivante commence (boot_i <= arrêt_i <= boot_{i+1}). Le temps d'extinction entre deux sessions n'est pas borné. Si violée : ensemble vide (détecté) ou résultat faux (silencieux).
+
+### H7. Matériel constant.
+Même carte mère et même pile RTC sur toute la période. Si violée : sauts de décalage non expliqués par H1.
+
+
+## 6. Limites connues
+- Le journal est pris tel quel ; les enregistrements absents de wtmp et wtmp.1 sont hors de portée.
+- Pour les sessions dont le boot ou l'arrêt n'est pas enregistré, la durée est un majorant de la durée de session, qui inclut le temps hors session, et non une durée mesurée ni reconstituée.
+
+## 7. Prétraitement
+
+### 7.1 Lecture
+
+Une ligne = une session. Les champs sont séparés par au moins deux espaces, car les horodatages contiennent des espaces simples. Une ligne qui ne se découpe pas en 4 champs est une erreur de parsing (rejet, pas de correction silencieuse).
+
+### 7.2 Conversion
+
+Notations :
+
+- `r` : instant UTC brut, déduit du journal. Il peut être décalé de l'instant réel.
+- `t` : instant réel UTC.
+- `d` : décalage inconnu, avec `t = r − d`.
+
+Calcul de `r` : heure locale − 3600 s (`CET`) ou − 7200 s (`CEST`). L'abréviation fait foi, ce qui lève l'ambiguïté de l'heure répétée au changement d'heure d'automne. Si l'abréviation est incompatible avec le calendrier Europe/Paris, un avertissement est émis (pas de rejet).
+
+### 7.3 Types de session
+
+| Type | Début | Fin | Événements enregistrés |
+|---|---|---|---|
+| NORMALE | horodatage | horodatage | B, A |
+| REBOOT_REBOOT | horodatage | `not recorded` | B |
+| SHUTDOWN_SHUTDOWN | `not recorded` | horodatage | A |
+| AVANT_LOG | `before log` | horodatage | A |
+| ONGOING | horodatage | `ongoing` | B, A (A = instant d'extraction) |
+
+B = boot, A = arrêt.
+
+### 7.4 Instant d'extraction
+
+Pour ONGOING : `r_A = r_B + durée`. Paramètre optionnel `--extraction-utc` (instant réel connu) : s'il est fourni, `d_A = r_A − extraction_réelle` doit appartenir à l'ensemble des décalages autorisés `D`, sinon la session est signalée.
+
+### 7.5 Contrôles de parsing
+
+- NORMALE : `durée = r_A − r_B`.
+- REBOOT_REBOOT : `écart = r_B(suivant) − r_B`.
+- SHUTDOWN_SHUTDOWN : `écart = r_A − r_A(précédent)`.
+- Tout écart avec la colonne `durée` est une erreur de parsing.
+- Voisin requis par la substitution (§7.6) :
+  - REBOOT_REBOOT : la session suivante existe et a un boot enregistré (NORMALE, REBOOT_REBOOT ou ONGOING).
+  - SHUTDOWN_SHUTDOWN : la session précédente existe et a un arrêt enregistré (NORMALE, SHUTDOWN_SHUTDOWN ou AVANT_LOG).
+  - Sinon : erreur de parsing.
+- AVANT_LOG n'est admis qu'en première position.
+
+Ces durées ne servent ensuite plus au calcul.
+
+### 7.6 Substitution des événements absents
+
+Quand le boot ou l'arrêt n'est pas enregistré, la valeur de la session voisine est utilisée à sa place.
+
+| Type | Substitution | Champ `substitution` |
+|---|---|---|
+| REBOOT_REBOOT | arrêt := boot de la session suivante | `arret` |
+| SHUTDOWN_SHUTDOWN | boot := arrêt de la session précédente | `boot` |
+| AVANT_LOG | aucune ; boot `null`, durée `null` | `boot_absent` |
+| autres | aucune | `aucune` |
+
+Règles :
+
+- La valeur substituée est celle du voisin **dans le même candidat**, avec le décalage du voisin : `d_A(i) := d_B(i+1)` pour REBOOT_REBOOT, `d_B(i) := d_A(i−1)` pour SHUTDOWN_SHUTDOWN. Le candidat d'une session dépend donc de celui de son voisin.
+- Si `substitution ∈ {arret, boot}`, la durée n'est pas une durée de session mais un **majorant** de celle-ci. Elle inclut le temps hors session (machine éteinte, ou démarrée sous Windows).
+- Le même champ signale que `arret_min/max` (resp. `boot_min/max`) sont des valeurs substituées : bornes, pas instants réels.
+- Aucun minorant de durée n'est produit pour ces sessions (`duree_min = null`).
+- Ces sessions sont exclues de toute exploitation qui suppose une durée de session.
+
+## 8. Modèle de contraintes
+
+Soit `D` l'ensemble des décalages autorisés, par défaut {0, 3600, 7200} s (paramétrable, par exemple restreint selon le DST). Soit `H_max` la durée maximale hors réseau, par défaut 24 h (paramétrable).
+
+Pour chaque événement enregistré, `t = r − d` avec `d ∈ D` inconnu. Les événements non enregistrés n'ont pas de variable : ils sont remplacés par substitution (§7.6).
+
+- **C1 (H1).** `d ∈ D` pour chaque événement enregistré.
+- **C2 (H2).** Pour une session avec B et A enregistrés (NORMALE, ONGOING) : `d_A ∈ {0, d_B}`.
+- **C3 (H4).** Pour une session avec B et A enregistrés, si `d_A = d_B ≠ 0` : `t_A − t_B ≤ H_max`. Aucune borne de durée si `d_A = 0`.
+- **C4 (H6, intra).** Pour une session avec B et A enregistrés : `t_B ≤ t_A`.
+- **C5 (H5 + H6, inter).** Pour deux événements enregistrés consécutifs dans l'ordre du fichier, `t` est non décroissant. La transitivité permet d'ignorer les événements non enregistrés.
+
+C2, C3 et C4 ne s'appliquent pas côté substitué. Pour une session à substitution, `t_B ≤ t_A` résulte de C5, puisque la valeur substituée est celle d'un événement enregistré voisin. Aucune contrainte de durée n'est posée sur ces sessions : H4 ne s'y applique pas.
+
+## 9. Calcul des candidats
+
+### 9.1 Couples de décalages par session
+
+Un candidat de la session `i` est un couple de décalages `(d_B, d_A) ∈ D²`. Les couples admis localement dépendent du type :
+
+| Type | Contraintes locales |
+|---|---|
+| NORMALE, ONGOING | C1, C2, C3, C4 |
+| REBOOT_REBOOT | C1 sur `d_B` ; `d_A` libre (imposé par le lien de §9.2) |
+| SHUTDOWN_SHUTDOWN | C1 sur `d_A` ; `d_B` libre (imposé par le lien de §9.2) |
+| AVANT_LOG | C1 sur `d_A` ; pas de `d_B` |
+
+### 9.2 Chaîne
+
+Une arête relie le couple `c_i` de la session `i` au couple `c_{i+1}` de la session `i+1` si :
+
+- **Ordre (C5).** `t(dernier événement enregistré de i) ≤ t(premier événement enregistré de i+1)`.
+- **Lien de substitution (§7.6).**
+  - si `i` est REBOOT_REBOOT : `d_A(i) = d_B(i+1)` ;
+  - si `i+1` est SHUTDOWN_SHUTDOWN : `d_B(i+1) = d_A(i)`.
+
+### 9.3 Passes avant et arrière
+
+Une passe avant et une passe arrière calculent l'accessibilité des couples. Un couple est un **candidat** s'il est accessible dans les deux sens. Le graphe est une chaîne, donc le résultat est exact en O(n·|D|⁴).
+
+### 9.4 Valeurs par candidat
+
+Pour un candidat `(d_B, d_A)` de la session `i` :
+
+- `boot = r_B − d_B` (`null` pour AVANT_LOG). Pour SHUTDOWN_SHUTDOWN, `r_B := r_A(i−1)`.
+- `arret = r_A − d_A`. Pour REBOOT_REBOOT, `r_A := r_B(i+1)`. Pour ONGOING, `r_A` est l'instant d'extraction brut (§7.4).
+- `duree = arret − boot` (`null` pour AVANT_LOG).
+
+### 9.5 Bornes de session
+
+Min et max sur les candidats : `boot`, `arret`, `duree`, avec les restrictions suivantes :
+
+- si `substitution ≠ aucune`, `duree_min = null` et `duree_max` est un majorant de la durée de session ;
+- si `substitution = boot_absent`, `boot_min/max` et `duree_min/max` sont `null`.
+
+Ce sont des enveloppes convexes d'un ensemble discret : elles peuvent contenir des valeurs impossibles et se lisent avec `n_candidats`.
+
+## 10. Gestion des incohérences
+
+### 10.1 Session intra-vide
+
+Une session NORMALE ou ONGOING dont l'ensemble de couples locaux (§9.1) est vide est signalée `VIDE_INTRA`. Cause typique : durée négative de plus de 2 h, ou incompatibilité avec H2.
+
+- Aucun candidat n'est publié et ses bornes sont `null`.
+- Ses décalages sont libres dans `D` (seul C1 s'applique). Elle n'est soumise à aucun contrôle d'ordre avec ses voisines, et aucune rupture n'est comptée de ce fait.
+- Une session voisine qui lui emprunte une valeur (§7.6) la prend avec un décalage libre dans `D`.
+
+### 10.2 Rupture chronologique
+
+Si la chaîne est infeasible (violation de H5, H6 ou H7), chaque condition d'ordre de §9.2 peut être coupée avec un coût de 1. Les liens de substitution ne sont jamais coupés. On retient les chemins de coût minimal (Viterbi) ; les candidats sont les couples situés sur au moins un chemin optimal.
+
+- Une arête coupée dans au moins un chemin optimal est signalée `CONFLIT_CHRONO`.
+- Elle est qualifiée `certain` si elle est coupée dans tous les chemins optimaux, `possible` sinon.
+- Pour une session à substitution adjacente à une arête signalée `CONFLIT_CHRONO`, la propriété « majorant de la durée de session » n'est pas garantie (C5 violée, la valeur substituée peut précéder le boot).
+
+Le minimum de ruptures est un critère de parcimonie, pas une preuve : plusieurs explications de même coût peuvent exister, d'où `possible`.
+
+## 11. Sorties
+
+Deux tables ; horodatages en ISO 8601 UTC, durées en secondes, `null` pour non borné ou non défini.
+
+- **sessions** : `id`, `ordre_fichier`, `type`, champs bruts (`debut_brut`, `noyau`, `fin_brut`, `duree_brute`), `substitution` (`aucune`, `arret`, `boot`, `boot_absent`), `n_candidats`, `boot_min`, `boot_max`, `arret_min`, `arret_max`, `duree_min`, `duree_max`, `diagnostics`.
+- **candidats** : `session_id`, `d_B`, `d_A`, `boot`, `arret`, `duree`.
+
+Lecture de `substitution` :
+
+- `arret` : `arret` est le boot de la session suivante ; `duree` est un majorant de la durée de session.
+- `boot` : `boot` est l'arrêt de la session précédente ; `duree` est un majorant de la durée de session.
+- `boot_absent` : pas de boot ni de durée.
+
+## 12. Diagnostics
+
+- `UNIQUE` : exactement un candidat.
+- `MULTIPLE` : plusieurs candidats (décompte de couples de décalages). C'est le cas courant pour une session faiblement contrainte.
+- `VIDE_INTRA` : voir 10.1.
+- `CONFLIT_CHRONO` (`certain` ou `possible`) : voir 10.2.
+- `SUBSTITUTION` : `substitution ≠ aucune`. Le champ précise la nature (`arret`, `boot`, `boot_absent`).
+- `NON_BORNE` : au moins une borne `null` hors effet de `VIDE_INTRA` (cas de AVANT_LOG).
+- `DEPEND_EXTRACTION` : session ONGOING.
+- `PARSING` : écart au contrôle 7.5.
+
+## 13. Validation
+
+- **Déterminisme.** Même entrée et mêmes paramètres donnent la même sortie.
+- **Cas test NORMALE.** Session `2026-10-25 20:34:35 CET` → `2026-10-25 19:41:06 CET` (durée −53m29s). En UTC brut : `r_B = 19:34:35`, `r_A = 18:41:06`.
+  - `d_B = d_A = 0` est exclu (C4).
+  - `d_A = d_B ≠ 0` est exclu (C4 : l'arrêt serait avant le boot).
+  - Restent `d_A = 0` avec `d_B = 3600` (durée 6m31s) ou `d_B = 7200` (durée 1h06m31s), départagés ou non par C5. Le diagnostic attendu est `MULTIPLE` si les deux survivent.
+- **Cas test REBOOT_REBOOT.** Les trois premières lignes de l'extrait (21:38:35 → 22:02:24 → 20:49:50 CEST), isolées de leur contexte et avec `D` par défaut :
+  - `r_B` = 19:38:35, 20:02:24, 18:49:50.
+  - Entre la 2ᵉ et la 3ᵉ, C5 impose `d_2 − d_3 ≥ 1h12m34s`, donc `d_2 = 7200` et `d_3 = 0`.
+  - Entre la 1ʳᵉ et la 2ᵉ, C5 impose alors `d_1 = 7200`.
+  - Résultat attendu : `duree_max` = 23m49s pour la 1ʳᵉ, 47m26s pour la 2ᵉ (et non −1h12m34s), `substitution = arret`, `duree_min = null`.
+- **Cas test AVANT_LOG.** Une première ligne `before log | unknown | <arrêt> | unknown` donne `boot` et `duree` à `null`, `substitution = boot_absent`, et des candidats ne portant que sur `d_A`.
+- **Propriété.** En l'absence de rupture (§10.2), retirer une session qui n'est pas voisine par substitution ne supprime aucun couple candidat des sessions restantes : on ne fait que retirer des contraintes.
