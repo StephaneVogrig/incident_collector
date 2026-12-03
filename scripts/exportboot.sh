@@ -42,7 +42,7 @@ fi
 FORMATTED_TS="$(date -d "$BOOT_DATE_STR" +"%Y-%m-%d_%H-%M-%S")"
 
 mkdir -p "$DEST_DIR"
-OUTPUT_FILE="${DEST_DIR%/}/boot_${FORMATTED_TS}.log"
+OUTPUT_FILE="${DEST_DIR%/}/${FORMATTED_TS}_boot.log"
 
 # Exporte l'intégralité du journal du boot ciblé dans le fichier de sortie
 journalctl -b "$BOOT_INDEX" --no-pager > "$OUTPUT_FILE"
