@@ -1,10 +1,14 @@
 #!/usr/bin/env bash
 
-log_file="$HOME/stab/temperature.log"
+log_dir="$HOME/Documents/incident_collector/logs"
+mkdir -p "$log_dir"
+
+timestamp=$(printf '%(%Y-%m-%d_%H-%M-%S)T' -1)
+
+log_file="$log_dir/${timestamp}_temperature.log"
 log_deja_ecrit=0
 
-echo "Temperature logging in : $log_file."
-echo "Press ctl + c to stop."
+echo "<6>starting CPU temperature logging to $log_file."
 
 print_record() {
     printf '%(%F %T)T %s\n' -1 "$1" >> "$log_file"
@@ -14,8 +18,7 @@ stop_log() {
   if [[ $log_deja_ecrit -eq 0 ]]; then
     log_deja_ecrit=1
     print_record "--- stop"
-    echo ""
-    echo "Arrêt enregistré dans $log_file."
+    echo "<6>Stopping CPU temperature logging"
   fi
 }
 
