@@ -190,12 +190,12 @@ Le script de log des temperature cpu est charge automatiquement au boot, par le 
 - Noyau 6.8.0-149-generic
 - Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
 - Fin : >= 2026-12-03 23:00:03 CET
-- Uptime : 00:18:32
+- Uptime : 00:17:17
 - Arrêt : Freeze - force
 
 ### Boot 2026-12-03 23:01:18 CET - Sans `idle=poll` => Freeze, ecran noir
 - Noyau 6.8.0-149-generic
 - Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
 - Fin : >= 2026-12-03 23:21:47 CET
-- Uptime : >= 00:21:24
+- Uptime : >= 00:19:29
 - Arrêt : Freeze, ecran noir - force
