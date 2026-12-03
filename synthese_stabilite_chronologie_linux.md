@@ -153,3 +153,8 @@ Détail des blocs noyau dans `wtmp` ; frontière exacte entre noyaux incertaine 
 - Fin :
 - Uptime :
 - Arrêt :
+
+
+### 2026-12-03 Log temperature cpu automatique
+Le script de log des temperature cpu est charge automatiquement au boot, par le biai de ~/.config/systemd/user/cpu-temp-logger.service
+
