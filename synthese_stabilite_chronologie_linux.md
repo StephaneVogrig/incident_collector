@@ -158,3 +158,13 @@ Détail des blocs noyau dans `wtmp` ; frontière exacte entre noyaux incertaine 
 ### 2026-12-03 Log temperature cpu automatique
 Le script de log des temperature cpu est charge automatiquement au boot, par le biai de ~/.config/systemd/user/cpu-temp-logger.service
 
+
+### 2026-12-03 17:44:00 Suppression du parametre idle=poll
+
+### Boot 2026-12-03 17:46:10 - Sans `idle=poll Freeze
+
+- Noyau 6.8.0-149-generic
+- `BOOT_IMAGE=/boot/vmlinuz-6.8.0-149-generic root=UUID=a313925e-fcfc-407a-a6c4-6b1c5eb1c8e7 ro quiet splash tsc=nowatchdog processor.max_cstate=1 amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
+- Fin : >= 17:52:15 = dernier enregistrement temperature.log
+- Uptime : >= 00:05:35
+- Arrêt : Freeze - force
