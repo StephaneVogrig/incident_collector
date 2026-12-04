@@ -3,9 +3,9 @@
 Mise à jour : 2026-12-01.
 Ce fichier = état des connaissances, protocole de test, actions.
 Fichiers complementaires :
-  - `synthese-stabilite-annexe.md`
-  - `synthese-stabilite-chronologie_linux.md`
-  - `synthese-stabilite-chronologie_windows.md`
+  - `annexe.md`
+  - `chronologie_linux.md`
+  - `chronologie_windows.md`
 
 ## État actuel
 
