@@ -199,3 +199,6 @@ Le script de log des temperature cpu est charge automatiquement au boot, par le 
 - Fin : >= 2026-12-03 23:21:47 CET
 - Uptime : >= 00:19:29
 - Arrêt : Freeze, ecran noir - force
+
+## 2026-12-03 23:49:00 CET
+- ajout de amdgpu.ppfeaturemask=0xffff7fff dans /etc/default/grub
