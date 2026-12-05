@@ -104,7 +104,7 @@ env ${tz:+"TZ=$tz"} awk -v use_color="$use_color" -v now_ts="$now_ts" '
     return sprintf("%s%ds", sg, s)
   }
   function print_line(start, kernel, end, uptime, color,   line) {
-    line = sprintf("%-24s  %-17s  %-24s  %13s", start, kernel, end, uptime)
+    line = sprintf("| %-24s | %-17s | %-24s | %13s |", start, kernel, end, uptime)
     if (use_color == "1" && color != "") print color line "\033[0m"
     else print line
   }
@@ -161,4 +161,3 @@ env ${tz:+"TZ=$tz"} awk -v use_color="$use_color" -v now_ts="$now_ts" '
       else print_line(fmt_time(boot_ts), boot_kernel, "ongoing", fmt(now_ts - boot_ts), "")
     }
   }'
-  
