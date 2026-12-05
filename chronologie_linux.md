@@ -95,110 +95,50 @@ Détail des blocs noyau dans `wtmp` ; frontière exacte entre noyaux incertaine 
 - Uptime : ≥ 00:33:24
 - Arrêt : forcé
 
-### Boot 2026-11-26 11:09:11 CET - Essai Run 1
-- Noyau : 6.8.0-138-generic
-- Boot 10:09:11 UTC ; bloc F appliqué vers 11:14:18 CET (jamais relu).
-- Charge : travail réel (Codium, 3 terminaux, Chrome 3 à 5 onglets), environ 3 h de pauses (estimation, nature non précisée).
-- Fin : 2026-11-26 22:55:03 CET (wtmp `[shutdown]`)
-- Uptime : 11:45:52
-- Arrêt : volontaire.
-
-### Boot 2026-11-27 09:41:17 CET - Essai 1 Run 2
-- Noyau : 6.8.0-138-generic
-- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 idle=poll amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
-- `acpi-cpufreq`, `pm_qos_latency_tolerance_us` = 0 sur nvme0 et nvme1 (vérifiés vers 22:28).
-- Bloc F oublié après le boot, réappliqué : début de la répétition 11:17:15, fin du critère 14:17:15 (CET).
-- Configuration tenue sans gel sur ≥ 12 h : A à E, avec F actif sur une durée indéterminée (peut-être nulle).
-- Thermique (22:28) : Tctl 82,8 °C (acpitz 82 °C), amdgpu edge 68 °C, PPT 63 W, ventilateurs 3600/3700 RPM, NVMe 35,9 °C.
-- Seuil de throttling Ryzen 5000H ≈ 95 °C (valeur habituelle, non vérifiée sur ce modèle).
-- Coût de `idle=poll` : chaleur, bruit, usure thermique.
-- L'utilisateur retrouve un usage de Linux qu'il n'avait pas connu depuis mai 2026.
-- Fin : 2026-11-27 22:46:54 CET (wtmp `[shutdown]`)
-- Uptime : 13:05:37
-- Arrêt : volontaire.
-
-### Boot 2026-11-28 01:14:01 CET - Essai 1 Run 3
-- Noyau : 6.8.0-149-generic.
-- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 idle=poll amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
-- `scaling_driver` = `acpi-cpufreq`.
-- noyau change sans intervention de l'utilisateur, raison inconnue (hypothèse non vérifiée : GRUB démarre par défaut le noyau le plus récent).
-- Fin : 2026-11-28 04:04:45 CET (wtmp `[shutdown]`)
-- Uptime : 2:50:44
-- Arrêt : volontaire.
-
-### Boot 2026-11-28 10:36:26 CET - Essai 1 Run 4
-- Noyau 6.8.0-149-generic
-- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 idle=poll amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
-- 2026-11-28 16:22:14 CET (wtmp `[shutdown]`)
-- Uptime 05:45:48
-- Arrêt : volontaire.
-
-### Boot 2026-11-28 17:53:02 CET - Essai 1 Run 5
-- Noyau : 6.8.0-149-generic
-- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 idle=poll amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
-- Fin : 2026-11-29 02:23:32 CET (wtmp `[shutdown]`)
-- Uptime : 8:30:30.
-- Arrêt : volontaire.
-
-### Boot 2026-11-29 10:39:49 CET - Essai 1 Run 6
-- Noyau 6.8.0-149-generic
-- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 idle=poll amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
-- Fin : 2026-11-30 01:32:18 CET
-- Uptime : 14:52:29
-- Arrêt : volontaire
-
-### Boot 2026-11-30 11:05:24 CET - Essai 1 Run 7
-- Noyau 6.8.0-149-generic
-- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 idle=poll amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
-- Fin :2026-12-01 16:56:49 CET
-- Uptime : 29:51:25
-- Arrêt : Volontaire
-
-
 ### 2026-12-03 Log temperature cpu automatique
 Le script de log des temperature cpu est charge automatiquement au boot, par le biai de ~/.config/systemd/user/cpu-temp-logger.service
 
-
-### 2026-12-03 17:44:00 Suppression du parametre idle=poll
-
-### Boot 2026-12-03 17:46:10 CET - Sans `idle=poll` => Freeze
-- Noyau 6.8.0-149-generic
-- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
-- Fin : >= 2026-12-03 17:52:15 CET = dernier enregistrement temperature.log
-- Uptime : >= 00:05:35
-- Arrêt : Freeze - force
-
-### Boot 2026-12-03 17:54:49 CET
-- Noyau 6.8.0-149-generic
-
-- Fin : 2026-12-03 17:58:24 CET
-### Boot 2026-12-03 19:13:07 CET - Sans `idle=poll` => Freeze
-- Noyau 6.8.0-149-generic
-- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
-- Fin : >= 2026-12-03 19:47:09 CET = dernier enregistrement temperature.log
-- Uptime : >= 00:34:02
-- Arrêt : Freeze - force
-
-### Boot 2026-12-03 19:48:46 CET - Sans `idle=poll`
-- Noyau 6.8.0-149-generic
-- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
-- Fin : 2026-12-03 20:25:21 CET
-- Uptime : 00:36:35
-- Arrêt : volontaire
-
-### Boot 2026-12-03 22:42:46 CET - Sans `idle=poll` => Freeze
-- Noyau 6.8.0-149-generic
-- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
-- Fin : >= 2026-12-03 23:00:03 CET
-- Uptime : 00:17:17
-- Arrêt : Freeze - force
-
-### Boot 2026-12-03 23:01:18 CET - Sans `idle=poll` => Freeze, ecran noir
-- Noyau 6.8.0-149-generic
-- Parametre noyau : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
-- Fin : >= 2026-12-03 23:21:47 CET
-- Uptime : >= 00:19:29
-- Arrêt : Freeze, ecran noir - force
+### 2026-12-03 17:44:00
+- Suppression du parametre idle=poll
 
 ## 2026-12-03 23:49:00 CET
 - ajout de amdgpu.ppfeaturemask=0xffff7fff dans /etc/default/grub
+
+
+| Debut                   | Version Noyau     | Fin                        | Uptime       | Parametres Grub | Type d'Arrêt | Symptomes                           | Utilisation     |
+| ----------------------- | ----------------- | -------------------------- | ------------ | --------------- | ------------ | ----------------------------------- | --------------- |
+| 2026-11-25 23:35:24 CET | 6.8.0-138-generic | not recorded               | <= 1h50m49s  |                 |              |                                     |                 |
+| 2026-11-26 01:26:13 CET | 6.8.0-138-generic | not recorded               | <= 8h30m42s  |                 |              |                                     |                 |
+| 2026-11-26 09:56:55 CET | 6.8.0-138-generic | not recorded               | <= 37m47s    |                 |              |                                     |                 |
+| 2026-11-26 10:34:42 CET | 6.8.0-138-generic | not recorded               | <= 34m29s    |                 |              |                                     |                 |
+
+pn_1 = `ro quiet splash tsc=nowatchdog processor.max_cstate=1 idle=poll amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
+pn_2 = pn_1 sans `idle=poll` = `ro quiet splash tsc=nowatchdog processor.max_cstate=1 amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
+pn_3 = pn_2 + `amdgpu.ppfeaturemask=0xffff7fff` = `ro quiet splash tsc=nowatchdog processor.max_cstate=1 amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 amdgpu.ppfeaturemask=0xffff7fff vt.handoff=7`
+pn_4 = pn_3 + `idle=poll` = `ro quiet splash tsc=nowatchdog idle=poll processor.max_cstate=1 amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 amdgpu.ppfeaturemask=0xffff7fff vt.handoff=7`
+
+| Debut                   | Version Noyau     | Fin                        | Uptime      | Param | Type d'Arrêt | Symptomes                           | Utilisation     | Alimentation |
+| ----------------------- | ----------------- | -------------------------- | ----------- | ----- | ------------ | ----------------------------------- | --------------- | ------------ |
+| 2026-11-26 11:09:11 CET | 6.8.0-138-generic | 2026-11-26 22:55:03 CET    | 11h45m52s   | pn_1  | volontaire   |                                     | legere a modere                | Secteur      |
+| 2026-11-27 09:41:17 CET | 6.8.0-138-generic | 2026-11-27 22:46:54 CET    | 13h05m37s   | pn_1  | volontaire   |                                     | legere a modere | Secteur      |
+| 2026-11-28 01:14:01 CET | 6.8.0-149-generic | 2026-11-28 04:04:45 CET    | 2h50m44s    | pn_1  | volontaire   |                                     | legere a modere | Secteur      |
+| 2026-11-28 10:36:26 CET | 6.8.0-149-generic | 2026-11-28 16:22:14 CET    | 5h45m48s    | pn_1  | volontaire   |                                     | legere a modere | Secteur      |
+| 2026-11-28 17:53:02 CET | 6.8.0-149-generic | 2026-11-29 02:23:32 CET    | 8h30m30s    | pn_1  | volontaire   |                                     | legere a modere | Secteur      |
+| 2026-11-29 10:39:49 CET | 6.8.0-149-generic | 2026-11-30 01:32:18 CET    | 14h52m29s   | pn_1  | volontaire   |                                     | legere a modere | Secteur      |
+| 2026-11-30 11:05:24 CET | 6.8.0-149-generic | 2026-12-01 16:56:49 CET    | 29h51m25s   | pn_1  | volontaire   |                                     | legere a modere | Secteur      |
+| 2026-12-01 18:23:34 CET | 6.8.0-149-generic | 2026-12-02 00:35:35 CET    | 6h12m01s    | pn_1  | volontaire   |                                     | legere a modere | Secteur      |
+| 2026-12-02 10:08:16 CET | 6.8.0-149-generic | 2026-12-02 16:22:45 CET    | 6h14m29s    | pn_1  | volontaire   |                                     | legere a modere | Secteur      |
+| 2026-12-02 16:49:44 CET | 6.8.0-149-generic | 2026-12-03 02:16:25 CET    | 9h26m41s    | pn_1  | volontaire   |                                     | legere a modere | Secteur      |
+| 2026-12-03 03:49:29 CET | 6.8.0-149-generic | 2026-12-03 07:42:07 CET    | 3h52m38s    | pn_1  | volontaire   |                                     | legere a modere | Secteur      |
+| 2026-12-03 12:25:34 CET | 6.8.0-149-generic | 2026-12-03 15:40:20 CET    | 3h14m46s    | pn_1  | volontaire   |                                     | legere a modere | Secteur      |
+| 2026-12-03 17:04:55 CET | 6.8.0-149-generic | 2026-12-03 17:45:50 CET    | 40m55s      | pn_1  | volontaire   |                                     | legere a modere | Secteur      |
+| 2026-12-03 17:46:10 CET | 6.8.0-149-generic | >= 2026-12-03 17:52:15 CET | >= 6m05s    | pn_2  | force        | Freeze                              | legere a modere | Secteur      |
+| 2026-12-03 17:54:49 CET | 6.8.0-149-generic | 2026-12-03 17:58:24 CET    | 3m35s       | pn_2  | volontaire   |                                     | legere a modere | Secteur      |
+| 2026-12-03 19:13:07 CET | 6.8.0-149-generic | >= 2026-12-03 19:47:09 CET | >= 34m02s   | pn_2  | force        | freeze                              | legere a modere | Secteur      |
+| 2026-12-03 19:48:46 CET | 6.8.0-149-generic | 2026-12-03 20:25:21 CET    | 36m35s      | pn_2  | volontaire   |                                     | legere a modere | Secteur      |
+| 2026-12-03 22:42:46 CET | 6.8.0-149-generic | >= 2026-12-03 23:00:03 CET | >= 17m17s   | pn_2  | force        | Freeze                              | legere a modere | Secteur      |
+| 2026-12-03 23:01:18 CET | 6.8.0-149-generic | >= 2026-12-03 23:21:47 CET | >= 20m29s   | pn_2  | force        | Freeze, ecran noir                  | legere a modere | Secteur      |
+| 2026-12-04 11:43:13 CET | 6.8.0-149-generic | >= 2026-12-04 13:14:34 CET | >= 1h31m21s | pn_3  | force        | freeze                              | legere a modere | Secteur      |
+| 2026-12-04 13:15:59 CET | 6.8.0-149-generic | >= 2026-12-04 13:43:51 CET | >= 27m52s   | pn_3  | Force        | freeze                              | legere a modere | Secteur      |
+| 2026-12-05 01:48:28 CET | 6.8.0-149-generic | 2026-12-05 02:06:48 CET    | 18m20s      | pn_3  | volontaire   | Fenetre terminal refuse de s'ouvrir | legere          | Secteur      |
+| 2026-12-05 10:20:58 CET | 6.8.0-149-generic | ongoing                    | 2m13s       | pn_4  |              |                                     | legere a modere | Secteur      |
