@@ -116,6 +116,7 @@ pn_1 = `ro quiet splash tsc=nowatchdog processor.max_cstate=1 idle=poll amd_psta
 pn_2 = pn_1 sans `idle=poll` = `ro quiet splash tsc=nowatchdog processor.max_cstate=1 amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
 pn_3 = pn_2 + `amdgpu.ppfeaturemask=0xffff7fff` = `ro quiet splash tsc=nowatchdog processor.max_cstate=1 amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 amdgpu.ppfeaturemask=0xffff7fff vt.handoff=7`
 pn_4 = pn_3 + `idle=poll` = `ro quiet splash tsc=nowatchdog idle=poll processor.max_cstate=1 amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 amdgpu.ppfeaturemask=0xffff7fff vt.handoff=7`
+pn_5 = pn_3 + `cpufreq.default_governor=performance` = `ro quiet splash tsc=nowatchdog processor.max_cstate=1 amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 amdgpu.ppfeaturemask=0xffff7fff cpufreq.default_governor=performance vt.handoff=7`
 
 | Debut                   | Version Noyau     | Fin                        | Uptime      | Param | Type d'Arrêt | Symptomes                           | Utilisation     | Alimentation |
 | ----------------------- | ----------------- | -------------------------- | ----------- | ----- | ------------ | ----------------------------------- | --------------- | ------------ |
@@ -142,4 +143,6 @@ pn_4 = pn_3 + `idle=poll` = `ro quiet splash tsc=nowatchdog idle=poll processor.
 | 2026-12-04 13:15:59 CET | 6.8.0-149-generic | >= 2026-12-04 13:43:51 CET | >= 27m52s   | pn_3  | Force        | freeze                              | legere a modere | Secteur      |
 | 2026-12-05 01:48:28 CET | 6.8.0-149-generic | 2026-12-05 02:06:48 CET    | 18m20s      | pn_3  | volontaire   | Fenetre terminal refuse de s'ouvrir | legere          | Secteur      |
 | 2026-12-05 10:20:58 CET | 6.8.0-149-generic | 2026-12-05 13:24:04 CET    | 3h03m06s    | pn_4  | volontaire   |                                     | legere a modere | Secteur      |
-| 2026-12-05 15:37:51 CET | 6.8.0-149-generic | ongoing                    | 2h39m26s    | Pn_4  |              |                                     | legere a modere | Secteur      |
+| 2026-12-05 15:37:51 CET | 6.8.0-149-generic | 2026-12-05 19:39:16 CET    | 4h01m25s    | pn_4  | volontaire   |                                     | legere a modere | Secteur      |
+| 2026-12-05 19:39:37 CET | 6.8.0-149-generic | 2026-12-05 19:47:31 CET    | 7m54s       | pn_3  | volontaire   |                                     | legere          | secteur      |
+| 2026-12-05 19:47:54 CET | 6.8.0-149-generic | ongoing                    | 18m55s       | pn_5  |              |                                     |                 | secteur      |
