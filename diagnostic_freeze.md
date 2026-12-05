@@ -1,6 +1,6 @@
 # Diagnostic freezes Linux
 
-Etat au 05/12/2026 vers vers 17 h 25
+Etat au 05/12/2026 vers vers 18 h 25
 
 ## Consignes de collaboration
 
@@ -26,10 +26,13 @@ Etat au 05/12/2026 vers vers 17 h 25
 
 ### Paramètres noyau
 
+- **pn_0** : `quiet splash tsc=nowatchdog processor.max_cstate=1`.
+
 - **pn_1** (stable) : `ro quiet splash tsc=nowatchdog processor.max_cstate=1 idle=poll amd_pstate=disable pcie_aspm=off pcie_port_pm=off nvme_core.default_ps_max_latency_us=0 amdgpu.dcdebugmask=0x10 amdgpu.sg_display=0 amdgpu.runpm=0 vt.handoff=7`
 - **pn_2** = pn_1 sans `idle=poll`
 - **pn_3** = pn_2 + `amdgpu.ppfeaturemask=0xffff7fff`
 - **pn_4** = pn_3 + `idle=poll` (contrôle, en cours)
+- **pn_5** (prévu) = pn_3 + `cpufreq.default_governor=performance`, sans `idle=poll`
 
 ### Données
 
@@ -53,6 +56,12 @@ Rien de pertinent : pas de NVMe, de hung task ni d'erreur noyau amdgpu au niveau
 - `cat amdgpu_gfxoff_status` s'est bloqué sans rien renvoyer, et Ctrl+C l'a interrompu. `dmesg` ne montre rien sur amdgpu ou le SMU. Interface probablement défaillante sur Cezanne (hypothèse) : aucune conclusion possible sur gfxoff.
 - L'affirmation selon laquelle `0xffff7fff` modifie aussi les bits 14 et 19 par rapport au masque par défaut (`0xfff7bfff`) reste non vérifiée (donnée de mémoire). Le test pn_3 n'était donc peut-être pas « gfxoff seul ».
 - Masque minimal : le défaut avec le seul bit 15 effacé, soit `0xfff73fff`, à confirmer avec la valeur par défaut du noyau.
+
+### Lecture de pn_4
+- Contre pn_3 seul (MTBF ~70 min) : P(0 freeze en 342 min) ≈ e⁻⁴·⁹ ≈ 0,7 %. Contre pn_2 + pn_3 poolés (6 freezes en ~255 min) : ≈ e⁻⁸. Confirme que `idle=poll` est le facteur décisif et que ppfeaturemask ne l'est pas.
+- Contre pn_1 : aucune information. 5,7 h sans freeze sont compatibles avec un taux faible mais non nul. pn_4 ne distingue pas ppfeaturemask neutre / légèrement bénéfique / faiblement nocif.
+- Limites : session en cours censurée ; charge qualitative et non mesurée ; valeur réellement appliquée de gfxoff non vérifiée.
+- Conséquence : prolonger pn_4 n'apporte plus rien.
 
 ## Windows
 22/10 → 05/12, tableau de sessions fourni
@@ -78,14 +87,21 @@ Rien de pertinent : pas de NVMe, de hung task ni d'erreur noyau amdgpu au niveau
 - Erreur de méthode corrigée : retirer des paramètres un par un n'est informatif que depuis la config stable (avec idle=poll). Sans idle=poll, la seule démarche informative est d'ajouter des correctifs.
 
 ## Prochaines étapes
-Noter le résultat de pn_4 (durée, freeze ou non). Puis choisir l'objectif :
-- **A. Alléger la configuration de contournement** : depuis pn_1 uniquement, retirer un paramètre à la fois, d'abord `nvme_core.default_ps_max_latency_us=0`, puis les paramètres amdgpu, puis PCIe. NTFS en dernier, après désactivation du démarrage rapide Windows.
-- **B. Supprimer `idle=poll`** (consommation, chaleur, usure ventirad) : ajouter des correctifs sans `idle=poll`, en commençant par un masque ppfeaturemask `0xfff73fff` vérifié contre la valeur par défaut du noyau. Option BIOS : désactiver « Global C-State Control » si exposée.
+**Objectif retenu : B (supprimer `idle=poll`)**, par ajout de blocs de correctifs sans `idle=poll` (asymétrie : un freeze se détecte en 30-70 min, certifier la stabilité demande des heures). Réserve : le succès précédent de cette méthode est un n=1 et le bloc contenait le coupable ; un échec de tous les blocs serait informatif (`idle=poll` irréductible sur ce matériel).
+
+1. **Historique des mises à jour** (gratuit, sans test) : le premier freeze récent suit une mise à jour du noyau. Les freezes existent sur 138 et 149, donc le changement est plutôt antérieur (saut de version majeure, `linux-firmware`, `amd64-microcode`, mesa). Commande à lancer, avec la date approximative du premier nouveau freeze :
+   `zgrep -h -E " (install|upgrade) (linux-image|linux-firmware|linux-hwe|amd64-microcode|libdrm-amdgpu|mesa)" /var/log/dpkg.log* | sort`
+   Si un ancien noyau est encore installé, le démarrer sans `idle=poll` : test très informatif, échec rapide si la régression n'est pas dans le noyau.
+2. **pn_5** = pn_3 + `cpufreq.default_governor=performance`, sans `idle=poll` (donc pn_2 + ppfeaturemask + governor). Vérifier avant le governor actuel : `cat /sys/devices/system/cpu/cpu0/cpufreq/scaling_governor` (non vérifié, et l'effet de ce paramètre avec acpi-cpufreq n'est pas confirmé). Critère : un freeze = échec immédiat ; ≥ 5 h propres = effet fort probable, mais rien sur un effet partiel. Ensuite, retirer les éléments un par un depuis pn_5.
+3. Option BIOS « Global C-State Control » : abandonnée (avec `processor.max_cstate=1` et un freeze observé en C1, effet marginal probable faible ; menu AMD CBS souvent masqué sur portable ASUS, déblocage non officiel déconseillé).
+4. Plus tard : masque ppfeaturemask minimal `0xfff73fff` à vérifier contre la valeur par défaut du noyau.
 
 ## Données manquantes
 - Activité de la machine au moment des freezes.
 - Point commun éventuel avec les freezes « possiblement différents » mentionnés dans l'historique.
-- Test Windows déjà fait ou non.
+- Date du premier nouveau freeze et historique des paquets installés à cette période.
+- Governor actuel.
+- Résultat final de la session pn_4 en cours (non nécessaire à la décision).
 
 ## Note pratique
 `idle=poll` maintient les cœurs à 100 % : consommation, température et usure du ventirad. À considérer comme contournement temporaire.

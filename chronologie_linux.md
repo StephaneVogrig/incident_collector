@@ -119,7 +119,7 @@ pn_4 = pn_3 + `idle=poll` = `ro quiet splash tsc=nowatchdog idle=poll processor.
 
 | Debut                   | Version Noyau     | Fin                        | Uptime      | Param | Type d'Arrêt | Symptomes                           | Utilisation     | Alimentation |
 | ----------------------- | ----------------- | -------------------------- | ----------- | ----- | ------------ | ----------------------------------- | --------------- | ------------ |
-| 2026-11-26 11:09:11 CET | 6.8.0-138-generic | 2026-11-26 22:55:03 CET    | 11h45m52s   | pn_1  | volontaire   |                                     | legere a modere                | Secteur      |
+| 2026-11-26 11:09:11 CET | 6.8.0-138-generic | 2026-11-26 22:55:03 CET    | 11h45m52s   | pn_1  | volontaire   |                                     | legere a modere | Secteur      |
 | 2026-11-27 09:41:17 CET | 6.8.0-138-generic | 2026-11-27 22:46:54 CET    | 13h05m37s   | pn_1  | volontaire   |                                     | legere a modere | Secteur      |
 | 2026-11-28 01:14:01 CET | 6.8.0-149-generic | 2026-11-28 04:04:45 CET    | 2h50m44s    | pn_1  | volontaire   |                                     | legere a modere | Secteur      |
 | 2026-11-28 10:36:26 CET | 6.8.0-149-generic | 2026-11-28 16:22:14 CET    | 5h45m48s    | pn_1  | volontaire   |                                     | legere a modere | Secteur      |
@@ -141,4 +141,5 @@ pn_4 = pn_3 + `idle=poll` = `ro quiet splash tsc=nowatchdog idle=poll processor.
 | 2026-12-04 11:43:13 CET | 6.8.0-149-generic | >= 2026-12-04 13:14:34 CET | >= 1h31m21s | pn_3  | force        | freeze                              | legere a modere | Secteur      |
 | 2026-12-04 13:15:59 CET | 6.8.0-149-generic | >= 2026-12-04 13:43:51 CET | >= 27m52s   | pn_3  | Force        | freeze                              | legere a modere | Secteur      |
 | 2026-12-05 01:48:28 CET | 6.8.0-149-generic | 2026-12-05 02:06:48 CET    | 18m20s      | pn_3  | volontaire   | Fenetre terminal refuse de s'ouvrir | legere          | Secteur      |
-| 2026-12-05 10:20:58 CET | 6.8.0-149-generic | ongoing                    | 2m13s       | pn_4  |              |                                     | legere a modere | Secteur      |
+| 2026-12-05 10:20:58 CET | 6.8.0-149-generic | 2026-12-05 13:24:04 CET    | 3h03m06s    | pn_4  | volontaire   |                                     | legere a modere | Secteur      |
+| 2026-12-05 15:37:51 CET | 6.8.0-149-generic | ongoing                    | 2h39m26s    | Pn_4  |              |                                     | legere a modere | Secteur      |
