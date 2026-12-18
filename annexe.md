@@ -80,3 +80,38 @@ Ces tests ne sollicitent pas les transitions d'idle ou de boost.
 - Thermique : non retenu pour les gels Windows (HWiNFO du 2026-10-21).
 - Rôle du bloc F : inconnu, probablement nul ou faible puisque le run 2 tient avec le GPU suspendu (non prouvé).
 - Critère « 3 h sans gel » : atteint aux runs 1 et 2, devenu non discriminant.
+
+
+## Windows (22/10 → 05/12)
+- ~545 h de sessions (borne basse), charge comparable + WSL2, jeux très rares.
+- 4 arrêts « inattendus » caractérisés (Observateur d'événements) :
+  - 13/11 : Kernel-Power 41 + 6008, saturation limite de commit à 19:58-19:59, chrome 0xc000012d, dernier événement 20:01:13, boot 20:02:34. Arrêt probablement manuel. **Écarté.**
+  - 05/11 (détecté au boot du 06/11 ; date à vérifier) : 41 + 6008, dernier événement 05:17:02, 12 min après le boot de 05:05, aucun précurseur, pas de saturation mémoire. Gel, coupure ou reset indistinguables. **Seul candidat sérieux, non prouvé.**
+  - 25/10 et 29/10 : ni 41, ni 6008, ni 1074/6006 ; silences de 34 et 83 min. Non qualifiables, exclus.
+- Décompte défendable : 0 à 1 événement de type freeze sur ~545 h, < ~1/200 h (borne haute ~1/100 h à 95 % si 1 événement).
+- Contraste avec Linux sans `idle=poll` (~2/h) : facteur ≥ 200 ; une session Windows de 12 h (04/12) aurait une probabilité ~e⁻²⁴ au taux Linux.
+- Windows a tourné sans freeze pendant la fenêtre Linux 24-26/11, exposition limitée (quelques dizaines d'heures).
+
+## MSR (mis de côté)
+- Écriture impossible sans désactiver Secure Boot ; risque BitLocker non vérifié.
+- Lectures (mesurées sous pn_6 ; interprétation issue de ZenStates-Linux, non vérifiée pour Cezanne) : 0xC0010292 = 0x104002b12 (bit 32 : package C6 autorisé) ; 0xC0010296 = 0x484848 (CC6 autorisé).
+- Ne prouve pas que C6 est utilisé avec max_cstate=1.
+
+## ppfeaturemask
+- Fichiers `amdgpu_gfxoff*` présents dans `/sys/kernel/debug/dri/0000:06:00.0/` ; `cat amdgpu_gfxoff_status` bloque (Ctrl+C) ; dmesg muet. Interface probablement défaillante sur Cezanne (hypothèse).
+- Défaut relevé sur live 7.0 : `0xfff7bfff`. `0xfff73fff` = défaut avec bit 15 effacé (confirmé).
+- Application effective du masque sur boots gelés non vérifiée.
+
+## Journal du boot pn_3 de 01:48 (seul exploitable)
+- Rien de pertinent (pas de NVMe, hung task, erreur amdgpu niveau warning).
+- Timeout `user@128.service` (GDM/pulseaudio) bénin. `flip queue failed` à 02:06:42, à l'arrêt, probablement conséquence de la fermeture de session.
+
+## Bruit bénin vu sur live (sans lien apparent)
+- `stdin: Invalid argument`, `fuse: device /dev/fuse not found`, `Failed to create stream fd`, `make-ssl-cert: Could not get FQDN`.
+- `nvme1n1p4` monté en lecture seule puis démonté par casper (sondage).
+
+## Lecture de pn_4 / pn_5 (limites statistiques)
+- Les calculs de probabilité « 0 freeze en X min » supposent un taux constant, hypothèse mise en défaut par pn_5 (soir propre sans `idle=poll`) : ils surestiment la force de la preuve.
+- pn_4 ne distingue pas ppfeaturemask neutre / bénéfique / nocif vs pn_1 ; prolonger pn_4 n'apporte rien.
+- Probabilité d'un soir propre à MTBF ~42 min : ≈ 1,3 % (sert surtout à montrer que le taux n'est pas constant).
+- IC 95 % du MTBF de pn_3 : ~20 min à > 9 h.
