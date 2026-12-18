@@ -1,27 +1,32 @@
 # Diagnostic freezes Linux
 
-Etat au 07/12/2026 vers 15 h 05
+Etat au 07/12/2026 vers 18 h 10
 
-## Consignes de collaboration
+## 1. Consignes de collaboration
 
 - Une étape, une action à la fois ; attendre le retour de l'utilisateur avant d'enchaîner.
 - Ne pas proposer plusieurs pistes en même temps.
+- Réponses concises, objectives
+- distinguer faits / consensus / hypothèses
+- signaler incohérences et angles morts.
 
-## Machine
-- ASUS ROG Strix G713QM, Ryzen 9 5900HX, RTX 3060 Mobile (ne pilote aucun écran), iGPU AMD Cezanne (écran interne + HDMI)
+## 2. Machine
+- ASUS ROG Strix G713QM, Ryzen 9 5900HX, RTX 3060 Mobile (ne pilote aucun écran), iGPU AMD Cezanne (écran interne + HDMI, PCI 06:00.0).
 - BIOS G713QM.331 (dernière version). Alimentation d'origine jamais testée. Hors garantie.
 - Dual boot : Windows 11 25H2 sur Samsung MZVLQ512HBLU ; Ubuntu 22.04 (noyaux 6.8.0-138 et 149) sur Kingston NV1 1 To (sans DRAM, HMB 64 Mo, firmware S8B40103), qui héberge aussi l'EFI Linux et la partition NTFS `DocumentsSSD`.
-- cpufreq : driver acpi-cpufreq, governor schedutil par défaut (cohérent avec amd_pstate=disable). Sous pn_5 : performance sur les 16 cœurs (vérifié).
-- Secure Boot activé ; lockdown noyau [integrity] (écriture MSR bloquée). msr-tools installé. Lecture MSR (valeurs brutes, interprétation issue de ma mémoire de ZenStates-Linux, non vérifiée pour Cezanne) : 0xC0010292 = 0x104002b12 (bit 32 à 1 : package C6 autorisé), 0xC0010296 = 0x484848 (bits 6, 14, 22 à 1 : CC6 autorisé sur les cœurs). Mesuré sous pn_6.
+- cpufreq : acpi-cpufreq, governor schedutil (cohérent avec amd_pstate=disable).
+- Secure Boot actif ; lockdown [integrity] (écriture MSR bloquée).
+- Usage habituel : Codium, Chrome, terminaux, pas de jeux.
 
-## Symptômes
+## 3. Symptômes
 - Freezes totaux : écran noir, pas de ping, pas de SSH, caps lock inactif (confirmé pour les 4 freezes récents; pour les 2 freezes de pn_5, caps lock bloqué, et son vidéo coupé lors du premier).
 - Historique : instabilité initiale, ~2 ans stables, nouvelle instabilité depuis quelques mois. Avant correctif : 7 freezes entre le 24 et le 26 nov (noyau 138), exposition ≤ ~15 h (borne haute, donc taux d'avant = minimum ≥ ~0,5/h, non comparable au taux actuel).
 - Tests matériels (memtest, etc.) sans anomalie.
 - Journal du boot freezé inexploitable (s'arrête sur du bruit bénin, aucun précurseur). Journal systemd purgé trop vite
 - Sauts RTC dus au dual boot.
+- Sur live USB 7.0 (07/12): un freeze documenté présente une signature amdgpu : `amdgpu 0000:06:00.0: SMU: No response msg_reg: 15 resp_reg: 0`, répétée toutes les ~5 s à partir de 39,9 s. Première trace noyau précédant un freeze dans tout le dossier. Absente sur les autres freezes live, dont les logs sont sans erreur.
 
-## Linux
+## 4. Linux
 ### Chronologie reconstituée (tableau de sessions, 10/04 → 05/12)
 
 - **Premier freeze : 11/04/2026**, ~12:07 heure réelle (14:06 affiché, décalage RTC), noyau 6.8.0-107, après 6 h 52 propres le 10/04. Le noyau 107 est installé le 10/04 à 00:52 (106 → 107) ; `linux-firmware` 3.42 n'est installé que le 11/04 à 22:42, donc **après** le premier freeze : écarté pour l'origine.
@@ -51,7 +56,7 @@ Etat au 07/12/2026 vers 15 h 05
 - **pn_3** = pn_2 + `amdgpu.ppfeaturemask=0xffff7fff`
 - **pn_4** = pn_3 + `idle=poll`
 - **pn_5** = pn_3 + `cpufreq.default_governor=performance`, sans `idle=poll`
-- **pn_6** = pn_5 + `idle=poll`
+- **pn_6** = pn_5 + `idle=poll` = pn_1 + `amdgpu.ppfeaturemask=0xffff7fff` + `cpufreq.default_governor=performance`
 
 ### Données
 
@@ -82,11 +87,12 @@ Rien de pertinent : pas de NVMe, de hung task ni d'erreur noyau amdgpu au niveau
 
 ### Vérifications faites sur ppfeaturemask
 
-- `/sys/module/amdgpu/parameters/ppfeaturemask` affiche `0xffff7fff` : le module a reçu la valeur, ce qui ne prouve pas l'état réel de gfxoff.
 - Les fichiers `amdgpu_gfxoff*` existent dans `/sys/kernel/debug/dri/0000:06:00.0/`.
 - `cat amdgpu_gfxoff_status` s'est bloqué sans rien renvoyer, et Ctrl+C l'a interrompu. `dmesg` ne montre rien sur amdgpu ou le SMU. Interface probablement défaillante sur Cezanne (hypothèse) : aucune conclusion possible sur gfxoff.
-- L'affirmation selon laquelle `0xffff7fff` modifie aussi les bits 14 et 19 par rapport au masque par défaut (`0xfff7bfff`) reste non vérifiée (donnée de mémoire). Le test pn_3 n'était donc peut-être pas « gfxoff seul ».
-- Masque minimal : le défaut avec le seul bit 15 effacé, soit `0xfff73fff`, à confirmer avec la valeur par défaut du noyau.
+- **Valeur par défaut relevée sur live 7.0 (07/12) : `0xfff7bfff`** (boots  avec `idle=poll` seul).
+- `0xfff73fff` = défaut avec le seul bit 15 (GFXOFF) effacé : **confirmé**.
+- `0xffff7fff` (utilisé en pn_3/pn_5) diffère du défaut sur plusieurs bits, donc pn_3/pn_5 n'étaient pas « gfxoff seul » (déduit des valeurs, non vérifié fonctionnellement).
+- L'application effective du masque sur les boots gelés n'est pas vérifiée (`amdgpu_gfxoff_status` illisible).
 
 ### Lecture de pn_4
 - Calcul initial : contre pn_3 seul (MTBF ~70 min), P(0 freeze en 342 min) ≈ 0,7 % ; contre pn_2 + pn_3 poolés ≈ e⁻⁸. **Ces calculs supposent un taux constant sans `idle=poll`, hypothèse désormais mise en défaut** (pn_5 soir : 3 h propres sans `idle=poll`). Ils surestiment la force de la preuve.
@@ -108,26 +114,79 @@ Option MSR (désactiver CC6) mise de côté.
 
 ## Live USB Ubuntu 26.04.1 (07/12) : nouveau banc d'essai
 
-- Live USB Ubuntu 26.04.1 (« resolute »), **noyau 7.0.0-30-generic**, clé Verbatim STORE N GO 64 Go. Aucune installation, aucun paramètre de contournement, `quiet splash` retiré pour les trois derniers essais.
+- Live USB Ubuntu 26.04.1 (« resolute »), **noyau 7.0.0-30-generic**, clé Verbatim STORE N GO 64 Go. Aucune installation.
+
+### Série 1 (aucun paramètre ajouté)
 - **Essai initial** : freeze pendant le boot sans `idle=poll`. Relancé avec `idle=poll` : boot complet sans problème (1 seul essai de ce côté).
-- **Trois boots de test sans `idle=poll` : 3 freezes sur 3.** Total sans `idle=poll` : 4/4 (à confirmer que l'essai initial n'est pas l'un des trois fichiers fournis ; sinon 3/3).
+- **Trois boots de test sans `idle=poll`, sans `quiet splash` : 3 freezes sur 3.** Total sans `idle=poll` : 4/4.
 - Dernier message visible, tous dans `casper-bottom` (après montage overlay / fstab, dernier horodatage noyau ≈ 8 s) :
   1. `Begin: Regenerating SSL certificate... _` (freeze le plus précoce)
   2. `Begin: Generating APT cache for cdrom...` après `Get:5 file:/cdrom resolute/restricted amd64 Packages` (le plus tardif)
   3. `Begin: Setting up console keyboard... _`
 - Bruit bénin présent partout, sans lien apparent : `stdin: Invalid argument`, `fuse: device /dev/fuse not found`, `Failed to create stream fd`, `make-ssl-cert: Could not get FQDN`. `nvme1n1p4` est monté en lecture seule puis démonté par casper (sondage).
-- **Interprétation (prudente)** :
-  - Cause indépendante de la base 6.8, d'Ubuntu 22.04 et de l'installation. Compatible avec une interaction matériel/firmware avec l'idle sous Linux.
-  - Points de blocage différents d'un boot à l'autre : pas de bug déterministe d'un composant précis ; gel aléatoire à taux élevé pendant une phase de transitions idle/actif fréquentes (boot).
-  - Taux de freeze au boot (4/4) très supérieur à celui des sessions : première situation reproductible du dossier, test bien plus rapide que des sessions de plusieurs heures.
-- **Limites** :
-  - Côté `idle=poll` : n = 1. Test exact de Fisher 4/4 contre 1/1 : p ≈ 0,2, non significatif.
-  - `idle=poll` modifie le timing de tout le boot : peut éviter un freeze par effet de timing sans que l'idle soit la cause.
-  - Gel non caractérisé sur le live (écran seul ou total ? caps lock, ping non testés).
-  - Un freeze de boot peut avoir une cause distincte des freezes de session (amdgpu/nouveau au démarrage du graphique, USB). Même matériel et même BIOS que l'installation : « indépendant de la distribution » ne dit rien sur le matériel.
-  - Pas de journal persistant, dernier message = bruit bénin, aucun indice sur le mécanisme.
 
-## Windows
+### Série 2 (07/12) [P : `processor.max_cstate=1` seul, sans `idle=poll`, sans `quiet splash` ; paramètres exacts à confirmer], 3 boots
+1. **Freeze** après `Finished snapd.hold.service` et `Started snap.desktop-security-center.hook.configure-...scope` (stade systemd, nettement après casper-bottom). Aucun message SMU visible.
+2. **Boot complet**, ~8 min d'utilisation, arrêt volontaire, 0 freeze. `dmesg | grep -i smu` non relevé.
+3. **Freeze** pendant `Job ldconfig.service/start running` (9 s → 54 s+). Messages noyau :
+   - `[39.868] amdgpu 0000:06:00.0: SMU: No response msg_reg: 15 resp_reg: 0`, suivi de `in params:00000000`
+   - répété à 73,5 / 78,4 / 83,3 / 88,2 s
+   - `ldconfig` bloqué plus de 54 s
+
+**Faits (série 2) :**
+- Le noyau journalisait encore jusqu'à ~88 s : le système n'est pas mort instantanément, le SMU est devenu injoignable avant (ou pendant) le gel.
+- 06:00.0 est l'iGPU Cezanne (cohérent avec le chemin debugfs ci-dessus).
+- Gel total ou affichage seul non caractérisé (caps lock, ping non testés).
+- Le numéro de message 15 n'est pas identifié (table SMU v12/Cezanne non vérifiée).
+- Le SMU qui ne répond pas est compatible avec trois cas : (a) PMFW bloqué en transition d'état (gfxoff, C-states, fabric) ; (b) problème amont (bus SMN, alimentation, tension) ; (c) gel CPU/fabric déjà en cours dont le message n'est que le symptôme. Non tranché.
+- `idle=poll` agit sur le CPU, pas sur le SMU : pourquoi il éviterait un timeout SMU reste non expliqué (effet de timing ou blocage de transitions d'état : hypothèse non testée).
+
+### Série 3 (07/12) : test ppfeaturemask et idle=poll, noyau 7.0.0-30, sans `quiet splash`
+
+**ppfeaturemask=0xfff73fff seul (sans `idle=poll`, sans `max_cstate=1`) : 4/4 freezes**
+1. Écran noir, caps lock inopérant
+2. Freeze, caps lock inopérant
+3. Freeze, caps lock inopérant
+4. Freeze, caps lock inopérant
+
+**idle=poll seul : 2/2 boots propres**
+5. Démarrage OK. `ppfeaturemask` = 0xfff7bfff. `dmesg | grep -i smu` : uniquement `detected ip block number 4 <smu_v12_0_0> (smu)` et `SMU is initialized successfully!`, aucune erreur.
+6. Démarrage OK. Même résultat. amdgpu initialisé à ~26,3 s.
+
+**Faits (série 3)**
+- Caps lock inopérant sur 4/4 : gel total (pas seulement l'affichage), du moins au moment du test.
+- Boot 1 : « écran noir » non distingué d'un freeze précoce (caps lock inopérant, donc compté comme freeze).
+- Aucune erreur SMU relevée sur les boots propres avec `idle=poll`. Les erreurs SMU n'ont pas été cherchées sur les boots gelés de la série 3 (journal inaccessible).
+
+### Bilan live sans `idle=poll` (séries à ne pas pooler sans précaution)
+- Série 1 : 4/4 freezes, au stade casper-bottom (~8 s).
+- Série 2 [P] : 2/3 freezes, plus tardifs (stade systemd).
+- Fisher 4/4 contre 2/3 : non significatif. Un décalage du point de gel vers un stade plus tardif est compatible avec un simple effet de timing et ne prouve rien.
+- Boot 2 de la série 2 : un boot propre sans `idle=poll` existe, donc le gel n'est pas systématique au boot.
+
+### Bilan live cumulé (séries 1 + 2 + 3)
+- Sans `idle=poll` : **10 freezes / 11 boots**.
+- Avec `idle=poll` : **0 freeze / 3 boots** (1 en série 1, 2 en série 3).
+- Fisher exact unilatéral : p ≈ 0,011. Non randomisé, paramètres différents selon les séries (voir « Limites »), n très faible côté `idle=poll`.
+
+### Interprétation (prudente)
+- Cause indépendante de la base 6.8, d'Ubuntu 22.04 et de l'installation. Compatible avec une interaction matériel/firmware avec l'idle sous Linux.
+- Points de blocage différents d'un boot à l'autre : pas de bug déterministe d'un composant précis ; gel aléatoire à taux élevé pendant une phase de transitions idle/actif fréquentes (boot).
+- Taux de freeze au boot (4/4, puis 2/3) très supérieur à celui des sessions : première situation reproductible du dossier, test bien plus rapide que des sessions de plusieurs heures.
+- La signature SMU (1 freeze sur les 2 de la série 2) réhabilite l'hypothèse gfxoff/power gating/SMU sans la démontrer.
+- Désactiver GFXOFF via le masque ne protège pas : la piste « gfxoff seul » est fortement affaiblie (réserve : application effective non vérifiée).
+- Gel total compatible avec un blocage CPU/fabric ; l'erreur SMU (vue 1 fois) reste possiblement un symptôme.
+- `idle=poll` reste la seule intervention coïncidant avec l'absence de gel ; mécanisme toujours inexpliqué.
+
+### Limites
+- Côté `idle=poll` : n = 1. Test exact de Fisher 4/4 contre 1/1 : p ≈ 0,2, non significatif.
+- `idle=poll` modifie le timing de tout le boot : peut éviter un freeze par effet de timing sans que l'idle soit la cause.
+- Gel non caractérisé sur le live (écran seul ou total ? caps lock, ping non testés).
+- Un freeze de boot peut avoir une cause distincte des freezes de session (amdgpu/nouveau au démarrage du graphique, USB). Même matériel et même BIOS que l'installation : « indépendant de la distribution » ne dit rien sur le matériel.
+- Pas de journal persistant ; erreurs SMU non cherchées dans les boots propres ; les freezes 1 et 3 de la série 2 sont peut-être de mécanismes différents (le 1er n'a aucune trace SMU visible, mais son log peut être tronqué).
+- n très faible dans les deux séries.
+
+## 6. Windows
 22/10 → 05/12, tableau de sessions fourni
 - ~545 h de sessions (borne basse), charge sensiblement comparable (navigateur, éditeur, terminaux) + WSL2 ; jeux vidéo très rares.
 - 4 arrêts « inattendus » repérés, caractérisés via Observateur d'événements :
@@ -138,7 +197,7 @@ Option MSR (désactiver CC6) mise de côté.
 - Contraste avec Linux sans `idle=poll` (~2/h) : facteur ≥ 200. Une session Windows de 12 h (04/12) aurait une probabilité ~e⁻²⁴ si le taux était celui de Linux.
 - Windows a tourné sans freeze pendant la fenêtre où Linux freezait 7 fois (24-26/11), mais l'exposition Windows sur ces jours est limitée (quelques dizaines d'heures).
 
-## Conclusions
+## 7. Conclusions
 
 - **Établi (descriptif)** : `idle=poll` coïncide avec l'absence de freeze (0 en ~130 h cumulées sous pn_1/pn_4/pn_6, 1 boot live réussi), contre 8 freezes en ~520 min d'exposition active sans lui (pn_2/pn_3/pn_5) et 4 boots live sur 4 freezés. Non randomisé ; taux sans `idle=poll` non stationnaire, ce qui limite la force de la preuve sur les sessions longues.
 - Établi : le freeze survient avec C-states limités à C1/HLT (cpuidle = acpi_idle, pas de dossier cpuidle/ ; interprétation non vérifiée dans le code noyau). Piste « C-states profonds » fortement affaiblie.
@@ -146,27 +205,36 @@ Option MSR (désactiver CC6) mise de côté.
 - Établi : pas de panne matérielle franche (alimentation, RAM, carte mère) : Windows stable sur ~545 h avec 0 à 1 événement ambigu.
 - **Établi** : aucune mise à jour logicielle identifiée ne précède le premier freeze, hors noyau 107 (mineur, peu discriminant). Noyau, firmware et NVIDIA écartés comme causes d'origine.
 - **Établi (descriptif)** : phénomène par phases actives et calmes. Phase calme de ~3 mois (27/05 → 05/09) sans freeze et sans `idle=poll`. Les 116 h propres de pn_1 ne sont donc pas distinctives en elles-mêmes ; seule leur survenue en phase active compte.
+- **Établi (observation, 1 cas)** : un freeze live (07/12, série 2) est précédé de timeouts SMU amdgpu répétés (`SMU: No response msg_reg: 15`), absents des autres freezes documentés.
 - **Plus probable mais non démontré** : interaction logiciel/firmware spécifique à Linux (HLT/idle, états de fréquence bas, amdgpu, SMU/fabric/iGPU). Mécanisme candidat (mémoire, non vérifié ici) : freezes connus des Ryzen 5000 au repos ou en charge très faible, liés aux états P/tension bas ; `idle=poll` les éviterait. Fragilité matérielle conditionnelle non exclue. pn_5 (performance) a échoué : la variante « P-states bas » est affaiblie, sans mesure des fréquences réelles.
 - « pn_1 stable » ne veut pas dire taux nul : 116 h sans freeze restent compatibles avec un taux de l'ordre de 1/200 h (p ≈ 0,55). Comparaison pn_1/Windows non poussable plus loin.
 - **Non expliqué** : le déclencheur des phases actives (température/saison, alimentation/chargeur, lieu d'usage, état de l'SSD NV1, firmware modifié hors `dpkg` via fwupd/Windows Update, usage). Corrélation saisonnière sur un seul cycle : faible.
-- Désactiver gfxoff seul (via ppfeaturemask) ne supprime pas les freezes, mais son application effective n'est pas vérifiée.
-- Non écartées : gfxoff / power gating / PSR de l'iGPU (aucun paramètre actif ne désactive gfxoff), Kingston NV1 (peu probable seule), s2idle, NTFS (peu probable).
+- Désactiver gfxoff seul (`0xfff73fff`, défaut avec bit 15 effacé) ne supprime pas les freezes sur live (4/4). Application effective non vérifiée.
+- La piste « gfxoff seul » est affaiblie par le test ppfeaturemask (4/4 freezes).
+- Non écartées : Kingston NV1 (peu probable seule), s2idle, NTFS (peu probable).
 - governor=performance seul ne supprime pas les freezes (pn_5, 2 freezes).
-- Erreur de méthode corrigée : retirer des paramètres un par un n'est informatif que depuis la config stable (avec idle=poll). Sans idle=poll, la seule démarche informative est d'ajouter des correctifs.
+- **Établi (descriptif)** : sur live, 10/11 freezes sans `idle=poll` contre 0/3 avec (Fisher p ≈ 0,011), non randomisé.
 
-## Prochaines étapes
-1. **Live USB Ubuntu 26.04.1, banc d'essai de boot** (une étape à la fois) : 3 boots avec `processor.max_cstate=1` seul (touche `e` dans GRUB, sans `quiet splash`), noter freeze/non et dernier message. Attendu d'après le dossier : freeze. Si les 3 freezent : étape suivante `idle=halt` (sépare « le polling évite le problème » de « tout état non-poll le déclenche »). Si un boot passe : à reconsidérer.
-2. Optionnel : 2 boots supplémentaires avec `idle=poll` seul pour consolider le côté « avec » (n = 1 actuellement).
-3. pn_6 en cours : contrôle non bloquant. Peut servir d'usage quotidien en attendant.
-4. Abaissé en priorité : live Nobara (le live Ubuntu 7.0 apporte déjà l'information « indépendant de la distribution »).
-5. Non retenu pour l'instant : MSR (Secure Boot et BitLocker à traiter), noyau mainline récent sur Ubuntu (déjà couvert par le live 7.0), nohz=off/clocksource, vérification amd64-microcode.
-6. Plus tard : masque ppfeaturemask minimal 0xfff73fff à vérifier contre la valeur par défaut du noyau.
+## 8. Prochaines étapes
 
-## À fournir au démarrage de la nouvelle conversation
-- Résultat des boots live avec `processor.max_cstate=1` : freeze ou non, dernier message visible.
+Déterminer si amdgpu/SMU est nécessaire au gel (test `nomodeset`), sinon se déplacer vers CPU/idle/fabric.
+
+1. **Live USB, test `nomodeset` seul** : 3 boots, sans `idle=poll`, sans `max_cstate=1`, sans `quiet splash`, avec uniquement `nomodeset`. Noter freeze/non, dernier message, caps lock. Sur boot propre : `dmesg | grep -i smu` (absence de « SMU is initialized successfully » = amdgpu bien non initialisé).
+   - Base : ~0,9 freeze par boot ; 3 boots propres de suite par hasard ≈ 0,1 %.
+   - Un seul freeze suffit à écarter amdgpu comme condition nécessaire.
+   - Limite : `nomodeset` modifie aussi le timing. Un résultat propre sera à confirmer par `modprobe.blacklist=amdgpu`.
+2. Selon résultat : si gels persistants → `idle=halt` sur live ; si gels disparus → `modprobe.blacklist=amdgpu`, puis variante de désactivation power gating.
+3. Optionnel : boots supplémentaires avec `idle=poll` seul (n = 2 aujourd'hui).
+4. pn_6 : contrôle non bloquant, usage quotidien en attendant.
+5. Abaissé en priorité : live Nobara.
+6. Non retenu pour l'instant : MSR (Secure Boot, BitLocker), noyau mainline sur Ubuntu (couvert par live 7.0), nohz=off/clocksource, vérification amd64-microcode.
+
+## 9. À fournir au démarrage de la nouvelle conversation
+- Résultat des 3 boots `nomodeset` : freeze ou non, dernier message, caps lock, `dmesg | grep -i smu` sur boot propre.
+- Paramètres exacts utilisés pour la série 2.
 - Résultat de pn_6 : freeze ou arrêt volontaire, durée.
 - Tableau de sessions mis à jour.
-- Si freeze : heure, activité, symptôme précurseur ; sur live, caps lock actif ou non au moment du gel.
+- Si freeze sur l'installation : heure, activité, précurseur ; `journalctl -b -1 -k | grep -i smu`.
 
 ## Données manquantes
 - Contenu de `/etc/gdm3/custom.conf` (modifié le 18/05) : Wayland ou Xorg ; session graphique actuelle.
@@ -176,11 +244,40 @@ Option MSR (désactiver CC6) mise de côté.
 - Activité de la machine au moment des freezes.
 - Part réelle d'exposition des sessions très longues (veille ?).
 - État de BitLocker / chiffrement d'appareil sous Windows.
-- Nature du gel au boot live (total ou affichage seul) ; l'essai initial du live est-il distinct des trois boots de test ?
 - Activité réelle de la nuit de pn_5 (veille, écran verrouillé).
 - Fréquences réelles sous governor=performance.
 - amd64-microcode installé et à jour ?
+- Paramètres exacts de la série 2 [P].
+- Identification du message SMU n°15 pour Cezanne.
+- Les freezes de l'installation Ubuntu 22.04 comportent-ils une erreur SMU ? Le journal persistant a été jugé inexploitable : à vérifier sur un freeze futur (`journalctl -b -1 -k | grep -i smu`).
+- présence d'erreurs SMU sur les boots gelés avec ppfeaturemask (non relevable, journal inexistant).
 
 ## Note pratique
 `idle=poll` maintient les cœurs à 100 % : consommation, température et usure du ventirad. À considérer comme contournement temporaire.
 Pour l'usage courant : pn_1 (la configuration la plus éprouvée) ou pn_6 si le contrôle est propre.
+
+
+Demarrage avec `nomodeset` seul
+1. ecran noir, capslock inoperant
+2. freeze, capslock inoperant] evm: overlay not
+    derniere ligne :
+    .Begin: Creating debconf-communicate fifo mechanism ... [    7.472884] evm: overlay not supported
+3. freeze, capslock inoperant
+    derniere ligne :
+    Begin: Setting up console keyboard... ...
+4. freeze, capslock inoperant
+    derniere ligne :
+    Get:5 file:/cdrom resolute/restricted amd Packages [14.5 kB]
+
+demarrage avec `idle=poll` seul
+5. Ecran noir, capslock inoperant
+6. reussi :
+sudo dmesg | grep -i smu
+[    0.581413] evm: security.SMACK64TRANSMUTE
+[   51.143200] amdgpu 0000:06:00.0: detected ip block number 4 <smu_v12_0_0> (smu)
+[   52.086363] amdgpu 0000:06:00.0: SMU is initialized successfully!
+7. reussi :
+sudo dmesg | grep -i smu
+[    0.581178] evm: security.SMACK64TRANSMUTE
+[   25.702208] amdgpu 0000:06:00.0: detected ip block number 4 <smu_v12_0_0> (smu)
+[   25.874782] amdgpu 0000:06:00.0: SMU is initialized successfully!
